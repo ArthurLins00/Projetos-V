@@ -327,6 +327,8 @@ linhas e 83% dos branches (meta MQ-02: 85% e 80%); para medir: `npx jest --cover
 | `ALLOWED_ORIGINS` | em produção | — | Origens liberadas no CORS, separadas por vírgula |
 | `FRONTEND_URL` | não | — | Origem extra liberada no CORS em desenvolvimento |
 | `REDIS_URL` | não | — | Redis para o cache de métricas e para os contadores do rate limit e do bloqueio de login (sem ele, o cache fica desligado e os contadores ficam na memória do processo) |
+| `NEON_DATABASE_URL` | não | — | Banco do pipeline de dados ambientais (Neon), **só leitura**, em conexão própria e separada do `DATABASE_URL`. Alimenta `GET /environment/summary` (painel ambiental); sem ele a rota responde `503` e o resto da API funciona normalmente |
+| `ENVIRONMENT_CACHE_TTL_SECONDS` | não | `300` | Por quanto tempo o painel ambiental reaproveita a última consulta ao Neon, em segundos |
 | `RATE_LIMIT_GLOBAL_MAX` | não | `300` | Requisições por IP por minuto em toda a API (`0` desliga) |
 | `RATE_LIMIT_AUTH_MAX` | não | `100` | Tentativas por IP em 15 min nas rotas de autenticação sem sessão: cadastro, login, 2FA e recuperação de senha (`0` desliga) |
 | `TRUST_PROXY` | atrás de proxy | — | Quantos proxies confiáveis ficam na frente da API (ex.: `1` com o Caddy do [deploy](../docs/deploy/README.md)). Sem isso, o rate limit vê todos os clientes com o IP do proxy |
