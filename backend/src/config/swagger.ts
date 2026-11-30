@@ -39,7 +39,6 @@ export const openApiSpec = {
     { name: 'Users', description: 'Consulta de usuários (gestor)' },
     { name: 'Gestor', description: 'Painel do gestor: dashboard, equipe e fila de chamados' },
     { name: 'Metrics', description: 'Métricas e indicadores (gestor / admin)' },
-    { name: 'Environment', description: 'Painel ambiental da RMR, lido do banco do pipeline de dados (gestor / admin)' },
     { name: 'Admin', description: 'Administração: órgãos, usuários, regras de competência e auditoria' },
     { name: 'AI', description: 'Assistente de IA (Gemini) para consulta de status de chamados' },
   ],
@@ -1382,53 +1381,6 @@ export const openApiSpec = {
           200: { description: 'Tempo médio de resolução em horas e chamados considerados, do snapshot mais recente, com `geradoEm`' },
           401: { $ref: '#/components/responses/Unauthorized' },
           403: { $ref: '#/components/responses/Forbidden' },
-        },
-      },
-    },
-
-    '/environment/summary': {
-      get: {
-        tags: ['Environment'],
-        summary: 'Painel ambiental da RMR (gestor/admin)',
-        description:
-          'Clima atual, qualidade do ar e histórico de 7 dias de cada cidade, lidos do banco do pipeline de dados (Neon, somente leitura) e mantidos em cache por alguns minutos. `alertas` sinaliza chuva acumulada alta (> 20 mm em 7 dias) e qualidade do ar ruim (US AQI > 100).',
-        security: BEARER,
-        responses: {
-          200: { description: 'Resumo por cidade (`cidades`) com `geradoEm`' },
-          401: { $ref: '#/components/responses/Unauthorized' },
-          403: { $ref: '#/components/responses/Forbidden' },
-          502: { description: 'Falha ao consultar o banco de dados ambientais e não há dado em cache' },
-          503: { description: 'NEON_DATABASE_URL não configurada no servidor' },
-        },
-      },
-    },
-    '/environment/ask': {
-      post: {
-        tags: ['Environment'],
-        summary: 'Pergunta em português sobre os dados ambientais, respondida via MCP (gestor/admin)',
-        description:
-          'O backend atua como cliente MCP do servidor `fiscalize-ambiental` (tools somente leitura: `listar_cidades`, `condicoes_atuais`, `historico_cidade`, `ranking_cidades`, `alertas_ativos`). O modelo de linguagem escolhe e chama as tools pelo protocolo MCP e responde com base nos resultados. `ferramentas` lista as tools usadas. Limite de 10 perguntas por minuto por IP.',
-        security: BEARER,
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                required: ['pergunta'],
-                properties: { pergunta: { type: 'string', maxLength: 500, example: 'Qual cidade teve mais chuva nos últimos 7 dias?' } },
-              },
-            },
-          },
-        },
-        responses: {
-          200: { description: '`resposta` em texto e `ferramentas` (nome e argumentos das tools MCP chamadas)' },
-          400: { description: 'Pergunta ausente ou com mais de 500 caracteres' },
-          401: { $ref: '#/components/responses/Unauthorized' },
-          403: { $ref: '#/components/responses/Forbidden' },
-          429: { description: 'Muitas perguntas seguidas' },
-          502: { description: 'O modelo respondeu com erro, sem conteúdo ou não chegou a uma resposta' },
-          503: { description: 'ENVIRONMENT_LLM_API_KEY ou NEON_DATABASE_URL não configurada, ou o modelo está inacessível' },
         },
       },
     },
