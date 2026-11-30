@@ -2,13 +2,14 @@ import { Router } from 'express';
 import { environmentController } from '../controllers/environmentController';
 import { authenticate } from '../middlewares/authMiddleware';
 import { requireRole } from '../middlewares/requireRole';
+import { environmentAskRateLimit } from '../middlewares/rateLimit';
 
 const router = Router();
 
 router.use(authenticate);
-// Gestor e Admin (o Admin herda as permissões do Gestor)
 router.use(requireRole(['Gestor']));
 
 router.get('/summary', environmentController.summary);
+router.post('/ask', environmentAskRateLimit, environmentController.ask);
 
 export default router;
