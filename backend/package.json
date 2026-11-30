@@ -20,7 +20,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "seed": "npx ts-node prisma/seed.ts",
-    "etl": "npx ts-node src/scripts/runMetricsEtl.ts"
+    "etl": "npx ts-node src/scripts/runMetricsEtl.ts",
+    "mcp": "ts-node src/mcp/stdio.ts"
   },
   "keywords": [],
   "author": "",
@@ -30,6 +31,7 @@
     "seed": "npx ts-node prisma/seed.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "axios": "^1.17.0",
@@ -44,7 +46,8 @@
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.2.1",
     "nodemailer": "^10.3.1",
-    "pg": "^8.21.0"
+    "pg": "^8.21.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",

@@ -1,11 +1,23 @@
 import React from 'react';
-import { View, Text, ScrollView, RefreshControl, ActivityIndicator, Pressable } from 'react-native';
+import { View, Text, TextInput, ScrollView, RefreshControl, ActivityIndicator, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEnvironmentViewModel } from '../viewmodels/useEnvironmentViewModel';
-import { Chip, EmptyState, ScrollableRow } from '../components/ui';
+import { Button, Chip, EmptyState, Notice, ScrollableRow } from '../components/ui';
 import { formatSnapshotTime } from '../models/Management';
-import { ALERT_TEXT, AqiTone, aqiLevel, cityName, formatDay, formatNumber } from '../models/Environment';
+import {
+  ALERT_TEXT,
+  AqiTone,
+  PERGUNTAS_SUGERIDAS,
+  PERGUNTA_MAX_LENGTH,
+  answerSources,
+  aqiLevel,
+  cityName,
+  latestCollection,
+  formatDay,
+  formatNumber,
+  weatherCondition,
+} from '../models/Environment';
 import { makeStyles, radius, shadow, useTheme } from '../theme';
 
 interface TileProps {
@@ -50,7 +62,7 @@ export function EnvironmentView() {
         <EmptyState
           icon="cloud-offline-outline"
           title={vm.error ?? 'Ainda não há dados ambientais.'}
-          description={vm.error ? 'Verifique a conexão e tente novamente.' : 'Rode a coleta para popular o painel.'}
+          description={vm.error ? 'Verifique a conexão e tente novamente.' : 'Os dados ainda não foram coletados. Tente novamente mais tarde.'}
         />
         <Pressable accessibilityRole="button" onPress={vm.retry} style={styles.retry}>
           <Text style={styles.retryText}>Tentar novamente</Text>
@@ -63,19 +75,88 @@ export function EnvironmentView() {
   const clima = current.clima;
   const ar = current.qualidadeAr;
   const nivel = aqiLevel(ar?.usAqi ?? null);
+  const condicao = weatherCondition(clima?.codigoTempo ?? null);
   const maiorChuvaDia = Math.max(1, ...current.historico.map((d) => d.precipitacaoMm ?? 0));
-  const coleta = formatSnapshotTime(clima?.coletadoEm ?? ar?.coletadoEm ?? null);
+  const atualizadoEm = formatSnapshotTime(latestCollection(vm.summary));
+  const fontesDaResposta = vm.answer ? answerSources(vm.answer.ferramentas) : null;
 
   return (
     <ScrollView
       testID="environment-view"
       style={styles.container}
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
       refreshControl={<RefreshControl refreshing={vm.refreshing} onRefresh={vm.refresh} tintColor={colors.primary} colors={[colors.primary]} />}
     >
       <Text style={styles.intro}>
         Clima e qualidade do ar da Região Metropolitana do Recife, usados para apoiar a priorização de chamados.
       </Text>
+
+      {atualizadoEm && (
+        <View testID="environment-updated-at" style={styles.updated}>
+          <Ionicons name="time-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.updatedText}>Dados atualizados {atualizadoEm}</Text>
+        </View>
+      )}
+
+      {vm.cachedAt && (
+        <Notice
+          testID="environment-cache-notice"
+          icon="cloud-offline-outline"
+          message={`Sem conexão: dados salvos ${formatSnapshotTime(vm.cachedAt) ?? 'anteriormente'}. Puxe para atualizar quando a internet voltar.`}
+          style={styles.notice}
+        />
+      )}
+
+      <View style={styles.card}>
+        <View style={styles.askHeader}>
+          <Ionicons name="sparkles" size={16} color={colors.primary} />
+          <Text style={styles.askTitle}>Pergunte sobre os dados</Text>
+        </View>
+        <TextInput
+          testID="environment-question"
+          style={styles.askInput}
+          placeholder="Ex.: qual cidade teve mais chuva?"
+          placeholderTextColor={colors.textSubtle}
+          value={vm.question}
+          onChangeText={vm.setQuestion}
+          onSubmitEditing={() => vm.ask()}
+          returnKeyType="send"
+          maxLength={PERGUNTA_MAX_LENGTH}
+          editable={!vm.asking && !vm.cachedAt}
+        />
+        <ScrollableRow testID="environment-suggestions" contentContainerStyle={styles.chips}>
+          {PERGUNTAS_SUGERIDAS.map((sugestao) => (
+            <Chip key={sugestao} label={sugestao} selected={false} onPress={() => vm.ask(sugestao)} />
+          ))}
+        </ScrollableRow>
+        <Button
+          testID="environment-ask"
+          icon="send"
+          title={vm.asking ? 'Consultando…' : 'Perguntar'}
+          onPress={() => vm.ask()}
+          loading={vm.asking}
+          disabled={!vm.question.trim() || !!vm.cachedAt}
+        />
+        {vm.askError && (
+          <Text testID="environment-ask-error" style={styles.askError} accessibilityRole="alert">
+            {vm.askError}
+          </Text>
+        )}
+        {vm.answer && (
+          <View testID="environment-answer" style={styles.answer}>
+            <Text style={styles.answerText} selectable>{vm.answer.resposta}</Text>
+            {fontesDaResposta && (
+              <View style={styles.toolsRow}>
+                <Ionicons name="information-circle-outline" size={13} color={colors.textSubtle} />
+                <Text testID="environment-answer-sources" style={styles.toolsText}>
+                  Baseado em: {fontesDaResposta}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
 
       <ScrollableRow testID="environment-cities" contentContainerStyle={styles.chips}>
         {vm.cities.map((c) => (
@@ -100,7 +181,15 @@ export function EnvironmentView() {
       ))}
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Condições atuais</Text>
+        <View style={styles.cardHeader}>
+          <Text style={styles.cardTitleInline}>Condições atuais</Text>
+          {condicao && (
+            <View testID="environment-condition" style={styles.condition} accessible accessibilityLabel={`Tempo: ${condicao.label}`}>
+              <Ionicons name={condicao.icon} size={16} color={colors.primary} />
+              <Text style={styles.conditionText}>{condicao.label}</Text>
+            </View>
+          )}
+        </View>
         <View style={styles.tiles}>
           <Tile testID="environment-temp" label="Temperatura" value={formatNumber(clima?.temperaturaC ?? null, '°C')} icon="thermometer-outline" color={colors.danger} />
           <Tile label="Umidade" value={formatNumber(clima?.umidadePct ?? null, '%', 0)} icon="water-outline" color={colors.primary} />
@@ -119,12 +208,12 @@ export function EnvironmentView() {
               <Text style={[styles.aqiValue, { color: toneColor[nivel.tone] }]}>{ar.usAqi ?? '–'}</Text>
               <View style={styles.aqiText}>
                 <Text style={[styles.aqiLevel, { color: toneColor[nivel.tone] }]}>{nivel.label}</Text>
-                <Text style={styles.muted}>Índice US AQI</Text>
+                <Text style={styles.muted}>Índice de qualidade do ar</Text>
               </View>
             </View>
             <View style={styles.tiles}>
-              <Tile label="PM2.5" value={formatNumber(ar.pm25, 'µg/m³')} icon="cloud-outline" color={colors.textMuted} />
-              <Tile label="PM10" value={formatNumber(ar.pm10, 'µg/m³')} icon="cloud-outline" color={colors.textMuted} />
+              <Tile label="Partículas finas" value={formatNumber(ar.pm25, 'µg/m³')} icon="cloud-outline" color={colors.textMuted} />
+              <Tile label="Partículas inaláveis" value={formatNumber(ar.pm10, 'µg/m³')} icon="cloud-outline" color={colors.textMuted} />
             </View>
           </>
         ) : (
@@ -176,11 +265,9 @@ export function EnvironmentView() {
         ))}
       </View>
 
-      {coleta && (
-        <Text testID="environment-collected-at" style={styles.footer}>
-          Última coleta {coleta}. Dados da Open-Meteo, tratados pelo pipeline do projeto.
-        </Text>
-      )}
+      <Text testID="environment-source" style={styles.footer}>
+        Fonte dos dados: Open-Meteo.
+      </Text>
     </ScrollView>
   );
 }
@@ -190,15 +277,40 @@ const useStyles = makeStyles((colors) => ({
   content: { padding: 16 },
   loader: { flex: 1, backgroundColor: colors.background },
   intro: { fontSize: 13, color: colors.textMuted, marginBottom: 12 },
+  notice: { marginBottom: 12 },
   chips: { gap: 8, paddingBottom: 12 },
   retry: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 18, borderRadius: radius.md, backgroundColor: colors.primarySoft },
   retryText: { fontSize: 14, fontWeight: '700', color: colors.primary },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginBottom: 16, ...shadow(1) },
   cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 },
+  cardTitleInline: { fontSize: 15, fontWeight: '700', color: colors.text },
+  condition: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.primarySoft, flexShrink: 1 },
+  conditionText: { fontSize: 12, fontWeight: '600', color: colors.primary, flexShrink: 1 },
   tiles: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   tile: { flex: 1, padding: 12, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, gap: 2 },
   tileValue: { fontSize: 18, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
   tileLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
+  askHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  askTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  updated: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+  updatedText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  askInput: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    marginBottom: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    fontSize: 14,
+    color: colors.text,
+  },
+  askError: { marginTop: 12, fontSize: 13, color: colors.danger },
+  answer: { marginTop: 14, padding: 14, borderRadius: radius.md, backgroundColor: colors.primarySoft, gap: 8 },
+  answerText: { fontSize: 14, lineHeight: 20, color: colors.text },
+  toolsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  toolsText: { flex: 1, fontSize: 11, color: colors.textSubtle },
   alert: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, borderRadius: radius.lg, backgroundColor: colors.dangerSoft, marginBottom: 12 },
   alertText: { flex: 1, gap: 2 },
   alertTitle: { fontSize: 14, fontWeight: '700', color: colors.danger },

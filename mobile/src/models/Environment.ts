@@ -1,4 +1,4 @@
-// Painel ambiental da RMR: clima e qualidade do ar vindos do banco do pipeline de dados (via GET /environment/summary)
+import type { Ionicons } from '@expo/vector-icons';
 
 export type AlertaAmbiental = 'chuva_acumulada_alta' | 'qualidade_ar_ruim';
 
@@ -40,6 +40,45 @@ export interface EnvironmentSummary {
   cidades: CidadeAmbiental[];
 }
 
+export interface FerramentaMcp {
+  nome: string;
+  argumentos: Record<string, unknown>;
+}
+
+export interface EnvironmentAnswer {
+  resposta: string;
+  ferramentas: FerramentaMcp[];
+}
+
+const FONTES_DA_RESPOSTA: Record<string, string> = {
+  listar_cidades: 'cidades monitoradas',
+  condicoes_atuais: 'condições atuais',
+  historico_cidade: 'histórico de 7 dias',
+  ranking_cidades: 'comparação entre cidades',
+  alertas_ativos: 'alertas',
+};
+
+export function answerSources(ferramentas: FerramentaMcp[]): string | null {
+  const fontes = [...new Set(ferramentas.map((f) => FONTES_DA_RESPOSTA[f.nome] ?? f.nome))];
+  return fontes.length ? fontes.join(', ') : null;
+}
+
+export function latestCollection(summary: EnvironmentSummary | null): string | null {
+  const momentos = (summary?.cidades ?? [])
+    .flatMap((c) => [c.clima?.coletadoEm, c.qualidadeAr?.coletadoEm])
+    .filter((valor): valor is string => !!valor && !Number.isNaN(Date.parse(valor)));
+  if (!momentos.length) return null;
+  return momentos.reduce((maisRecente, valor) => (Date.parse(valor) > Date.parse(maisRecente) ? valor : maisRecente));
+}
+
+export const PERGUNTA_MAX_LENGTH = 500;
+
+export const PERGUNTAS_SUGERIDAS = [
+  'Qual cidade teve mais chuva nos últimos 7 dias?',
+  'Tem alguma cidade em alerta?',
+  'Compare a temperatura de Recife e Olinda.',
+];
+
 const CITY_NAMES: Record<string, string> = {
   recife: 'Recife',
   olinda: 'Olinda',
@@ -64,7 +103,6 @@ export const ALERT_TEXT: Record<AlertaAmbiental, { title: string; description: s
 
 export type AqiTone = 'success' | 'warning' | 'danger' | 'muted';
 
-// Mesmos limites do dashboard do pipeline: até 50 bom, até 100 moderado, acima disso ruim
 export function aqiLevel(aqi: number | null): { label: string; tone: AqiTone } {
   if (aqi === null) return { label: 'sem dado', tone: 'muted' };
   if (aqi <= 50) return { label: 'Bom', tone: 'success' };
@@ -72,12 +110,37 @@ export function aqiLevel(aqi: number | null): { label: string; tone: AqiTone } {
   return { label: 'Ruim', tone: 'danger' };
 }
 
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const WEATHER_CODES: { codes: number[]; label: string; icon: IconName }[] = [
+  { codes: [0], label: 'Céu limpo', icon: 'sunny-outline' },
+  { codes: [1], label: 'Predominantemente limpo', icon: 'partly-sunny-outline' },
+  { codes: [2], label: 'Parcialmente nublado', icon: 'partly-sunny-outline' },
+  { codes: [3], label: 'Nublado', icon: 'cloudy-outline' },
+  { codes: [45, 48], label: 'Neblina', icon: 'cloud-outline' },
+  { codes: [51, 53, 55, 56, 57], label: 'Garoa', icon: 'rainy-outline' },
+  { codes: [61], label: 'Chuva fraca', icon: 'rainy-outline' },
+  { codes: [63], label: 'Chuva moderada', icon: 'rainy-outline' },
+  { codes: [65, 66, 67], label: 'Chuva forte', icon: 'rainy-outline' },
+  { codes: [71, 73, 75, 77, 85, 86], label: 'Neve', icon: 'snow-outline' },
+  { codes: [80], label: 'Pancadas de chuva fracas', icon: 'rainy-outline' },
+  { codes: [81], label: 'Pancadas de chuva', icon: 'rainy-outline' },
+  { codes: [82], label: 'Pancadas de chuva fortes', icon: 'thunderstorm-outline' },
+  { codes: [95], label: 'Trovoada', icon: 'thunderstorm-outline' },
+  { codes: [96, 99], label: 'Trovoada com granizo', icon: 'thunderstorm-outline' },
+];
+
+export function weatherCondition(code: number | null): { label: string; icon: IconName } | null {
+  if (code === null) return null;
+  const match = WEATHER_CODES.find((entry) => entry.codes.includes(code));
+  return match ? { label: match.label, icon: match.icon } : null;
+}
+
 export function formatNumber(value: number | null, unit: string, digits = 1) {
   if (value === null) return '–';
   return `${value.toLocaleString('pt-BR', { maximumFractionDigits: digits })} ${unit}`;
 }
 
-// '2026-11-22' -> '22/11'
 export function formatDay(isoDate: string) {
   const [, month, day] = isoDate.split('-');
   return month && day ? `${day.slice(0, 2)}/${month}` : isoDate;

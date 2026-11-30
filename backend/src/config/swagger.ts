@@ -1402,6 +1402,36 @@ export const openApiSpec = {
         },
       },
     },
+    '/environment/ask': {
+      post: {
+        tags: ['Environment'],
+        summary: 'Pergunta em português sobre os dados ambientais, respondida via MCP (gestor/admin)',
+        description:
+          'O backend atua como cliente MCP do servidor `fiscalize-ambiental` (tools somente leitura: `listar_cidades`, `condicoes_atuais`, `historico_cidade`, `ranking_cidades`, `alertas_ativos`). O modelo de linguagem escolhe e chama as tools pelo protocolo MCP e responde com base nos resultados. `ferramentas` lista as tools usadas. Limite de 10 perguntas por minuto por IP.',
+        security: BEARER,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['pergunta'],
+                properties: { pergunta: { type: 'string', maxLength: 500, example: 'Qual cidade teve mais chuva nos últimos 7 dias?' } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: '`resposta` em texto e `ferramentas` (nome e argumentos das tools MCP chamadas)' },
+          400: { description: 'Pergunta ausente ou com mais de 500 caracteres' },
+          401: { $ref: '#/components/responses/Unauthorized' },
+          403: { $ref: '#/components/responses/Forbidden' },
+          429: { description: 'Muitas perguntas seguidas' },
+          502: { description: 'O modelo respondeu com erro, sem conteúdo ou não chegou a uma resposta' },
+          503: { description: 'ENVIRONMENT_LLM_API_KEY ou NEON_DATABASE_URL não configurada, ou o modelo está inacessível' },
+        },
+      },
+    },
 
     '/admin/organs': {
       get: {

@@ -127,7 +127,8 @@ function montarCidades(clima: any[], ar: any[], historico: any[]): CidadeAmbient
 async function consultarNeon(): Promise<EnvironmentSummary> {
   const neon = getNeonReader();
   if (!neon) {
-    throw new AppError(503, 'Painel ambiental indisponível: NEON_DATABASE_URL não configurada no servidor.');
+    console.warn('[Environment] NEON_DATABASE_URL não configurada no servidor.');
+    throw new AppError(503, 'O painel ambiental está indisponível no momento.');
   }
 
   const [clima, ar, historico] = await Promise.all([

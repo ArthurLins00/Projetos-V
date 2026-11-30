@@ -122,13 +122,15 @@ describe('Painel ambiental (/environment/summary)', () => {
     }
   });
 
-  it('responde 503 quando NEON_DATABASE_URL não está configurada', async () => {
+  it('responde 503 com mensagem para o usuário e registra a causa no log quando NEON_DATABASE_URL não está configurada', async () => {
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     mockedGetNeonReader.mockReturnValue(null);
 
     const response = await request(app).get('/environment/summary').set(authAs('Gestor'));
 
     expect(response.status).toBe(503);
-    expect(response.body.error).toMatch(/NEON_DATABASE_URL/);
+    expect(response.body.error).toBe('O painel ambiental está indisponível no momento.');
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('NEON_DATABASE_URL'));
   });
 
   it('responde 502 quando o Neon falha e não há dado em cache', async () => {
@@ -157,5 +159,190 @@ describe('Painel ambiental (/environment/summary)', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('Perguntas via MCP (POST /environment/ask)', () => {
+  const fetchMock = jest.fn();
+  const fetchOriginal = global.fetch;
+  const LLM_ENV = [
+    'ENVIRONMENT_LLM_API_KEY',
+    'ENVIRONMENT_LLM_MODEL',
+    'ENVIRONMENT_LLM_BASE_URL',
+    'ENVIRONMENT_LLM_REASONING_EFFORT',
+  ] as const;
+
+  const pergunta = 'Qual cidade teve mais chuva nos últimos 7 dias?';
+  const ask = (perfil: keyof typeof users, body: unknown = { pergunta }) =>
+    request(app).post('/environment/ask').set(authAs(perfil)).send(body as object);
+
+  const respostaModelo = (message: unknown) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message }] }) });
+  const chamadaDeTool = (name: string, args: Record<string, unknown>) =>
+    respostaModelo({
+      content: null,
+      tool_calls: [{ id: `call-${name}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }],
+    });
+  const textoFinal = (content: string) => respostaModelo({ content });
+  const corpoDaChamada = (indice: number) => JSON.parse(fetchMock.mock.calls[indice]![1].body);
+
+  beforeEach(() => {
+    process.env.ENVIRONMENT_LLM_API_KEY = 'chave-de-teste';
+    process.env.ENVIRONMENT_LLM_MODEL = 'modelo-teste';
+    process.env.ENVIRONMENT_LLM_BASE_URL = 'https://llm.exemplo/v1/';
+    fetchMock.mockReset();
+    global.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    for (const nome of LLM_ENV) delete process.env[nome];
+    global.fetch = fetchOriginal;
+  });
+
+  it('o modelo chama uma tool MCP e responde com o resultado dela', async () => {
+    fetchMock
+      .mockResolvedValueOnce(chamadaDeTool('ranking_cidades', { metrica: 'chuva_7d' }))
+      .mockResolvedValueOnce(textoFinal('  Recife teve mais chuva, com 22,5 mm.  '));
+
+    const response = await ask('Gestor');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      resposta: 'Recife teve mais chuva, com 22,5 mm.',
+      ferramentas: [{ nome: 'ranking_cidades', argumentos: { metrica: 'chuva_7d' } }],
+    });
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('https://llm.exemplo/v1/chat/completions');
+    expect(init.headers.Authorization).toBe('Bearer chave-de-teste');
+
+    const primeira = corpoDaChamada(0);
+    expect(primeira.model).toBe('modelo-teste');
+    expect(primeira.reasoning_effort).toBe('none');
+    expect(primeira.tools.map((t: any) => t.function.name).sort()).toEqual(
+      ['alertas_ativos', 'condicoes_atuais', 'historico_cidade', 'listar_cidades', 'ranking_cidades'].sort()
+    );
+
+    const resultadoDaTool = corpoDaChamada(1).messages.find((m: any) => m.role === 'tool');
+    expect(resultadoDaTool.tool_call_id).toBe('call-ranking_cidades');
+    const ranking = JSON.parse(resultadoDaTool.content).ranking;
+    expect(ranking.map((r: any) => [r.cidade, r.valor])).toEqual([
+      ['recife', 22.5],
+      ['olinda', 11.5],
+    ]);
+  });
+
+  it('responde direto quando o modelo não precisa de tool', async () => {
+    fetchMock.mockResolvedValueOnce(textoFinal('Só respondo sobre clima e qualidade do ar da RMR.'));
+
+    const response = await ask('Admin', { pergunta: 'Qual é a capital da França?' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.ferramentas).toEqual([]);
+  });
+
+  it('devolve ao modelo o erro de uma tool, sem derrubar a pergunta', async () => {
+    fetchMock
+      .mockResolvedValueOnce(chamadaDeTool('historico_cidade', { cidade: 'Caruaru' }))
+      .mockResolvedValueOnce(textoFinal('Não há dados de Caruaru.'));
+
+    const response = await ask('Gestor');
+
+    expect(response.status).toBe(200);
+    const resultadoDaTool = corpoDaChamada(1).messages.find((m: any) => m.role === 'tool');
+    expect(resultadoDaTool.content).toMatch(/Caruaru/);
+  });
+
+  it('não envia reasoning_effort quando a variável está vazia', async () => {
+    process.env.ENVIRONMENT_LLM_REASONING_EFFORT = '';
+    fetchMock.mockResolvedValueOnce(textoFinal('ok'));
+
+    await ask('Gestor');
+
+    expect(corpoDaChamada(0)).not.toHaveProperty('reasoning_effort');
+  });
+
+  it('bloqueia o Cidadão com 403 e não chama o modelo', async () => {
+    const response = await ask('Cidadao');
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('exige autenticação (401 sem token)', async () => {
+    const response = await request(app).post('/environment/ask').send({ pergunta });
+
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['sem o campo pergunta', {}],
+    ['com pergunta vazia', { pergunta: '   ' }],
+    ['com pergunta que não é texto', { pergunta: 42 }],
+    ['com mais de 500 caracteres', { pergunta: 'a'.repeat(501) }],
+  ])('responde 400 %s', async (_nome, body) => {
+    const response = await ask('Gestor', body);
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('responde 503 sem chamar o Neon nem o modelo quando a chave não está configurada', async () => {
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    process.env.ENVIRONMENT_LLM_API_KEY = '';
+
+    const response = await ask('Gestor');
+
+    expect(response.status).toBe(503);
+    expect(response.body.error).toBe('O assistente está indisponível no momento.');
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('ENVIRONMENT_LLM_API_KEY'));
+    expect(query).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('responde 503 quando o Neon não está configurado', async () => {
+    mockedGetNeonReader.mockReturnValue(null);
+
+    const response = await ask('Gestor');
+
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('responde 502 quando o modelo devolve erro', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ error: { message: 'falhou' } }) });
+
+    const response = await ask('Gestor');
+
+    expect(response.status).toBe(502);
+  });
+
+  it('responde 503 quando o modelo está inacessível', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('network down'));
+
+    const response = await ask('Gestor');
+
+    expect(response.status).toBe(503);
+  });
+
+  it('desiste com 502 se o modelo só pedir tools e nunca responder', async () => {
+    fetchMock.mockImplementation(async () => chamadaDeTool('listar_cidades', {}));
+
+    const response = await ask('Gestor');
+
+    expect(response.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('limita a 10 perguntas por minuto (429 na 11ª)', async () => {
+    fetchMock.mockImplementation(async () => textoFinal('ok'));
+
+    for (let i = 0; i < 10; i++) {
+      expect((await ask('Gestor')).status).toBe(200);
+    }
+    const excedida = await ask('Gestor');
+
+    expect(excedida.status).toBe(429);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 });

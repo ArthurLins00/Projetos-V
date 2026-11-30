@@ -33,8 +33,6 @@ export function getAllowedOrigins(): string[] {
 export const AI_AGENT_URL = (process.env.AI_AGENT_URL?.trim() || 'http://127.0.0.1:3333').replace(/\/$/, '');
 export const AI_AGENT_SECRET = process.env.AI_AGENT_SECRET?.trim() || '';
 
-// Banco do pipeline de dados ambientais (Neon), separado do banco do Fiscalize (DATABASE_URL, via Prisma).
-// Só leitura. Opcional: sem ele, /environment responde 503 e o resto da API segue normal.
 export const NEON_DATABASE_URL = process.env.NEON_DATABASE_URL?.trim() || '';
 export const ENVIRONMENT_CACHE_TTL_SECONDS = Number(process.env.ENVIRONMENT_CACHE_TTL_SECONDS) || 300;
 
