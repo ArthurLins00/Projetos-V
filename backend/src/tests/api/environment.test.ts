@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 
 describe('Painel ambiental (/environment/summary)', () => {
-  it('devolve o resumo por cidade, convertendo os bigint em número', async () => {
+  it('[TC-78] devolve o resumo por cidade, convertendo os bigint em número', async () => {
     const response = await request(app).get('/environment/summary').set(authAs('Gestor'));
 
     expect(response.status).toBe(200);
@@ -74,7 +74,7 @@ describe('Painel ambiental (/environment/summary)', () => {
     expect(typeof response.body.geradoEm).toBe('string');
   });
 
-  it('soma a chuva dos 7 dias e sinaliza só o que passou dos limites', async () => {
+  it('[TC-78] soma a chuva dos 7 dias e sinaliza só o que passou dos limites', async () => {
     const response = await request(app).get('/environment/summary').set(authAs('Gestor'));
 
     const [olinda, recife] = response.body.cidades;
@@ -84,27 +84,27 @@ describe('Painel ambiental (/environment/summary)', () => {
     expect(recife.alertas).toEqual(['chuva_acumulada_alta', 'qualidade_ar_ruim']);
   });
 
-  it('o Admin também acessa (herda as permissões do Gestor)', async () => {
+  it('[TC-78] o Admin também acessa (herda as permissões do Gestor)', async () => {
     const response = await request(app).get('/environment/summary').set(authAs('Admin'));
 
     expect(response.status).toBe(200);
   });
 
-  it('bloqueia o Cidadão com 403 e não consulta o Neon', async () => {
+  it('[TC-78] bloqueia o Cidadão com 403 e não consulta o Neon', async () => {
     const response = await request(app).get('/environment/summary').set(authAs('Cidadao'));
 
     expect(response.status).toBe(403);
     expect(query).not.toHaveBeenCalled();
   });
 
-  it('exige autenticação (401 sem token)', async () => {
+  it('[TC-78] exige autenticação (401 sem token)', async () => {
     const response = await request(app).get('/environment/summary');
 
     expect(response.status).toBe(401);
     expect(query).not.toHaveBeenCalled();
   });
 
-  it('reaproveita o cache: a segunda chamada não volta ao Neon', async () => {
+  it('[TC-78] reaproveita o cache: a segunda chamada não volta ao Neon', async () => {
     await request(app).get('/environment/summary').set(authAs('Gestor'));
     expect(query).toHaveBeenCalledTimes(3);
 
@@ -114,7 +114,7 @@ describe('Painel ambiental (/environment/summary)', () => {
     expect(query).toHaveBeenCalledTimes(3);
   });
 
-  it('só consulta o Neon em modo leitura (apenas SELECT)', async () => {
+  it('[TC-78] só consulta o Neon em modo leitura (apenas SELECT)', async () => {
     await request(app).get('/environment/summary').set(authAs('Gestor'));
 
     for (const [sql] of query.mock.calls) {
@@ -122,7 +122,7 @@ describe('Painel ambiental (/environment/summary)', () => {
     }
   });
 
-  it('responde 503 com mensagem para o usuário e registra a causa no log quando NEON_DATABASE_URL não está configurada', async () => {
+  it('[TC-78] responde 503 com mensagem para o usuário e registra a causa no log quando NEON_DATABASE_URL não está configurada', async () => {
     const aviso = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     mockedGetNeonReader.mockReturnValue(null);
 
@@ -133,7 +133,7 @@ describe('Painel ambiental (/environment/summary)', () => {
     expect(aviso).toHaveBeenCalledWith(expect.stringContaining('NEON_DATABASE_URL'));
   });
 
-  it('responde 502 quando o Neon falha e não há dado em cache', async () => {
+  it('[TC-78] responde 502 quando o Neon falha e não há dado em cache', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     query.mockRejectedValue(new Error('connection refused'));
 
@@ -142,7 +142,7 @@ describe('Painel ambiental (/environment/summary)', () => {
     expect(response.status).toBe(502);
   });
 
-  it('devolve o último dado conhecido quando o Neon falha depois de já ter respondido', async () => {
+  it('[TC-78] devolve o último dado conhecido quando o Neon falha depois de já ter respondido', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'queueMicrotask'] });
     try {
@@ -198,7 +198,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     global.fetch = fetchOriginal;
   });
 
-  it('o modelo chama uma tool MCP e responde com o resultado dela', async () => {
+  it('[TC-79] o modelo chama uma tool MCP e responde com o resultado dela', async () => {
     fetchMock
       .mockResolvedValueOnce(chamadaDeTool('ranking_cidades', { metrica: 'chuva_7d' }))
       .mockResolvedValueOnce(textoFinal('  Recife teve mais chuva, com 22,5 mm.  '));
@@ -231,7 +231,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     ]);
   });
 
-  it('responde direto quando o modelo não precisa de tool', async () => {
+  it('[TC-79] responde direto quando o modelo não precisa de tool', async () => {
     fetchMock.mockResolvedValueOnce(textoFinal('Só respondo sobre clima e qualidade do ar da RMR.'));
 
     const response = await ask('Admin', { pergunta: 'Qual é a capital da França?' });
@@ -240,7 +240,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(response.body.ferramentas).toEqual([]);
   });
 
-  it('devolve ao modelo o erro de uma tool, sem derrubar a pergunta', async () => {
+  it('[TC-79] devolve ao modelo o erro de uma tool, sem derrubar a pergunta', async () => {
     fetchMock
       .mockResolvedValueOnce(chamadaDeTool('historico_cidade', { cidade: 'Caruaru' }))
       .mockResolvedValueOnce(textoFinal('Não há dados de Caruaru.'));
@@ -252,7 +252,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(resultadoDaTool.content).toMatch(/Caruaru/);
   });
 
-  it('não envia reasoning_effort quando a variável está vazia', async () => {
+  it('[TC-79] não envia reasoning_effort quando a variável está vazia', async () => {
     process.env.ENVIRONMENT_LLM_REASONING_EFFORT = '';
     fetchMock.mockResolvedValueOnce(textoFinal('ok'));
 
@@ -261,14 +261,14 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(corpoDaChamada(0)).not.toHaveProperty('reasoning_effort');
   });
 
-  it('bloqueia o Cidadão com 403 e não chama o modelo', async () => {
+  it('[TC-79] bloqueia o Cidadão com 403 e não chama o modelo', async () => {
     const response = await ask('Cidadao');
 
     expect(response.status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('exige autenticação (401 sem token)', async () => {
+  it('[TC-79] exige autenticação (401 sem token)', async () => {
     const response = await request(app).post('/environment/ask').send({ pergunta });
 
     expect(response.status).toBe(401);
@@ -280,14 +280,14 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     ['com pergunta vazia', { pergunta: '   ' }],
     ['com pergunta que não é texto', { pergunta: 42 }],
     ['com mais de 500 caracteres', { pergunta: 'a'.repeat(501) }],
-  ])('responde 400 %s', async (_nome, body) => {
+  ])('[TC-79] responde 400 %s', async (_nome, body) => {
     const response = await ask('Gestor', body);
 
     expect(response.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('responde 503 sem chamar o Neon nem o modelo quando a chave não está configurada', async () => {
+  it('[TC-79] responde 503 sem chamar o Neon nem o modelo quando a chave não está configurada', async () => {
     const aviso = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     process.env.ENVIRONMENT_LLM_API_KEY = '';
 
@@ -300,7 +300,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('responde 503 quando o Neon não está configurado', async () => {
+  it('[TC-79] responde 503 quando o Neon não está configurado', async () => {
     mockedGetNeonReader.mockReturnValue(null);
 
     const response = await ask('Gestor');
@@ -309,7 +309,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('responde 502 quando o modelo devolve erro', async () => {
+  it('[TC-79] responde 502 quando o modelo devolve erro', async () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({ error: { message: 'falhou' } }) });
 
     const response = await ask('Gestor');
@@ -317,7 +317,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(response.status).toBe(502);
   });
 
-  it('responde 503 quando o modelo está inacessível', async () => {
+  it('[TC-79] responde 503 quando o modelo está inacessível', async () => {
     fetchMock.mockRejectedValueOnce(new Error('network down'));
 
     const response = await ask('Gestor');
@@ -325,7 +325,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(response.status).toBe(503);
   });
 
-  it('desiste com 502 se o modelo só pedir tools e nunca responder', async () => {
+  it('[TC-79] desiste com 502 se o modelo só pedir tools e nunca responder', async () => {
     fetchMock.mockImplementation(async () => chamadaDeTool('listar_cidades', {}));
 
     const response = await ask('Gestor');
@@ -334,7 +334,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
-  it('limita a 10 perguntas por minuto (429 na 11ª)', async () => {
+  it('[TC-79] limita a 10 perguntas por minuto (429 na 11ª)', async () => {
     fetchMock.mockImplementation(async () => textoFinal('ok'));
 
     for (let i = 0; i < 10; i++) {

@@ -76,7 +76,7 @@ afterEach(async () => {
 });
 
 describe('Servidor MCP do painel ambiental', () => {
-  it('expõe as cinco tools, todas somente leitura', async () => {
+  it('[TC-80] expõe as cinco tools, todas somente leitura', async () => {
     const { tools } = await cliente.listTools();
 
     expect(tools.map((t) => t.name).sort()).toEqual(
@@ -88,7 +88,7 @@ describe('Servidor MCP do painel ambiental', () => {
     }
   });
 
-  it('listar_cidades devolve identificador e nome de cada cidade', async () => {
+  it('[TC-80] listar_cidades devolve identificador e nome de cada cidade', async () => {
     const { dados } = await chamar('listar_cidades');
 
     expect(dados.cidades).toEqual([
@@ -98,7 +98,7 @@ describe('Servidor MCP do painel ambiental', () => {
     ]);
   });
 
-  it('ranking_cidades ordena pela chuva de 7 dias, da maior para a menor', async () => {
+  it('[TC-80] ranking_cidades ordena pela chuva de 7 dias, da maior para a menor', async () => {
     const { dados } = await chamar('ranking_cidades', { metrica: 'chuva_7d' });
 
     expect(dados.unidade).toBe('mm');
@@ -109,7 +109,7 @@ describe('Servidor MCP do painel ambiental', () => {
     ]);
   });
 
-  it('ranking_cidades em ordem crescente ignora cidades sem o dado', async () => {
+  it('[TC-80] ranking_cidades em ordem crescente ignora cidades sem o dado', async () => {
     const { dados } = await chamar('ranking_cidades', { metrica: 'qualidade_ar', ordem: 'asc' });
 
     expect(dados.ranking.map((r: any) => [r.cidade, r.valor])).toEqual([
@@ -118,7 +118,7 @@ describe('Servidor MCP do painel ambiental', () => {
     ]);
   });
 
-  it('condicoes_atuais aceita o nome da cidade com acento e espaços', async () => {
+  it('[TC-80] condicoes_atuais aceita o nome da cidade com acento e espaços', async () => {
     const { dados } = await chamar('condicoes_atuais', { cidade: 'Jaboatão dos Guararapes' });
 
     expect(dados.cidade).toBe('jaboatao_dos_guararapes');
@@ -126,20 +126,20 @@ describe('Servidor MCP do painel ambiental', () => {
     expect(dados.qualidadeAr).toBeNull();
   });
 
-  it('condicoes_atuais sem cidade devolve todas', async () => {
+  it('[TC-80] condicoes_atuais sem cidade devolve todas', async () => {
     const { dados } = await chamar('condicoes_atuais');
 
     expect(dados.cidades).toHaveLength(3);
   });
 
-  it('historico_cidade devolve os dias e a chuva acumulada', async () => {
+  it('[TC-80] historico_cidade devolve os dias e a chuva acumulada', async () => {
     const { dados } = await chamar('historico_cidade', { cidade: 'recife' });
 
     expect(dados.dias).toHaveLength(2);
     expect(dados.precipitacaoAcumulada7d).toBe(22.5);
   });
 
-  it('cidade desconhecida vira erro da tool com as cidades disponíveis', async () => {
+  it('[TC-80] cidade desconhecida vira erro da tool com as cidades disponíveis', async () => {
     const { erro, texto } = await chamar('historico_cidade', { cidade: 'Caruaru' });
 
     expect(erro).toBe(true);
@@ -147,7 +147,7 @@ describe('Servidor MCP do painel ambiental', () => {
     expect(texto).toMatch(/recife/);
   });
 
-  it('alertas_ativos lista só as cidades com alerta, com o significado', async () => {
+  it('[TC-80] alertas_ativos lista só as cidades com alerta, com o significado', async () => {
     const { dados } = await chamar('alertas_ativos');
 
     expect(dados.cidades).toHaveLength(1);
@@ -156,7 +156,7 @@ describe('Servidor MCP do painel ambiental', () => {
     expect(dados.cidades[0].alertas[0].descricao).toMatch(/20 mm/);
   });
 
-  it('recusa uma métrica que não existe', async () => {
+  it('[TC-80] recusa uma métrica que não existe', async () => {
     const { erro } = await chamar('ranking_cidades', { metrica: 'pressao' });
 
     expect(erro).toBe(true);

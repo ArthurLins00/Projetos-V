@@ -5,12 +5,12 @@
     "unit": {
       "nome": "Unitários (Jest)",
       "pasta": "backend/src/tests/unit",
-      "testes": 96
+      "testes": 106
     },
     "api": {
       "nome": "API (Jest + Supertest)",
       "pasta": "backend/src/tests/api",
-      "testes": 208
+      "testes": 231
     },
     "e2e-api": {
       "nome": "E2E da API (Playwright)",
@@ -28,7 +28,7 @@
       "testes": 42
     }
   },
-  "total": 387,
+  "total": 420,
   "testes": [
     {
       "suite": "unit",
@@ -758,6 +758,106 @@
       "hus": [
         "HU-03"
       ]
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "expõe as cinco tools, todas somente leitura",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "listar_cidades devolve identificador e nome de cada cidade",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "ranking_cidades ordena pela chuva de 7 dias, da maior para a menor",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "ranking_cidades em ordem crescente ignora cidades sem o dado",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "condicoes_atuais aceita o nome da cidade com acento e espaços",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "condicoes_atuais sem cidade devolve todas",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "historico_cidade devolve os dias e a chuva acumulada",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "cidade desconhecida vira erro da tool com as cidades disponíveis",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "alertas_ativos lista só as cidades com alerta, com o significado",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "recusa uma métrica que não existe",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
     },
     {
       "suite": "unit",
@@ -2229,6 +2329,237 @@
       "hus": [
         "HU-06"
       ]
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "devolve o resumo por cidade, convertendo os bigint em número",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "soma a chuva dos 7 dias e sinaliza só o que passou dos limites",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "o Admin também acessa (herda as permissões do Gestor)",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "bloqueia o Cidadão com 403 e não consulta o Neon",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "exige autenticação (401 sem token)",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "reaproveita o cache: a segunda chamada não volta ao Neon",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "só consulta o Neon em modo leitura (apenas SELECT)",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "responde 503 com mensagem para o usuário e registra a causa no log quando NEON_DATABASE_URL não está configurada",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "responde 502 quando o Neon falha e não há dado em cache",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Painel ambiental (/environment/summary)",
+      "titulo": "devolve o último dado conhecido quando o Neon falha depois de já ter respondido",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "o modelo chama uma tool MCP e responde com o resultado dela",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "responde direto quando o modelo não precisa de tool",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "devolve ao modelo o erro de uma tool, sem derrubar a pergunta",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "não envia reasoning_effort quando a variável está vazia",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "bloqueia o Cidadão com 403 e não chama o modelo",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "exige autenticação (401 sem token)",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "responde 400 %s",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": [],
+      "parametrizado": true
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "responde 503 sem chamar o Neon nem o modelo quando a chave não está configurada",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "responde 503 quando o Neon não está configurado",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "responde 502 quando o modelo devolve erro",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "responde 503 quando o modelo está inacessível",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "desiste com 502 se o modelo só pedir tools e nunca responder",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Perguntas via MCP (POST /environment/ask)",
+      "titulo": "limita a 10 perguntas por minuto (429 na 11ª)",
+      "casos": [
+        "TC-79"
+      ],
+      "hus": []
     },
     {
       "suite": "api",
@@ -5018,6 +5349,30 @@
       "suites": [
         "unit",
         "api"
+      ]
+    },
+    "TC-78": {
+      "hu": null,
+      "titulo": "Painel ambiental a partir do Neon",
+      "testes": 10,
+      "suites": [
+        "api"
+      ]
+    },
+    "TC-79": {
+      "hu": null,
+      "titulo": "Perguntas do painel via MCP",
+      "testes": 13,
+      "suites": [
+        "api"
+      ]
+    },
+    "TC-80": {
+      "hu": null,
+      "titulo": "Servidor MCP ambiental",
+      "testes": 10,
+      "suites": [
+        "unit"
       ]
     }
   }
