@@ -236,7 +236,7 @@ Com `GITHUB_REPOSITORY`, `GITHUB_TOKEN` e `SOURCE_RUN_ID` definidos, também ent
 
 ## 3. Catálogo de testes
 
-### 3.1 Unitários — `backend/src/tests/unit` (148)
+### 3.1 Unitários — `backend/src/tests/unit` (138)
 
 Chamam as funções diretamente, com o Prisma mockado. As fotos são gravadas numa pasta temporária.
 
@@ -396,22 +396,7 @@ Chamam as funções diretamente, com o Prisma mockado. As fotos são gravadas nu
 | U-93 | Janela expirada na memória | Contagem recomeça |
 | U-94 | `TRUST_PROXY` vazio, `false`, número, `true` ou lista | Desligado, desligado, número de proxies, `true` ou a lista |
 
-**`environmentMcpServer.test.ts`: servidor MCP do painel ambiental (TC-80)**
-
-| ID | Caso | Esperado |
-|---|---|---|
-| U-99 | Tools expostas | Cinco tools, todas somente leitura |
-| U-100 | `listar_cidades` | Identificador e nome de cada cidade |
-| U-101 | `ranking_cidades` pela chuva de 7 dias | Da maior para a menor |
-| U-102 | `ranking_cidades` em ordem crescente | Cidades sem o dado ficam de fora |
-| U-103 | `condicoes_atuais` com acento e espaços no nome | Encontra a cidade |
-| U-104 | `condicoes_atuais` sem cidade | Devolve todas |
-| U-105 | `historico_cidade` | Dias e chuva acumulada |
-| U-106 | Cidade desconhecida | Erro da tool com as cidades disponíveis |
-| U-107 | `alertas_ativos` | Só as cidades com alerta, com o significado |
-| U-108 | Métrica que não existe | Recusada |
-
-### 3.2 API — `backend/src/tests/api` (273)
+### 3.2 API — `backend/src/tests/api` (247)
 
 Fazem requisições HTTP reais ao app Express (Supertest), passando por todos os middlewares, com o Prisma mockado.
 
@@ -780,34 +765,6 @@ A tabela `refresh_token` é simulada em memória para que a rotação seja verif
 | A-206 | Após 15 min; e-mail em maiúsculas | Bloqueio vale para o e-mail em qualquer caixa e termina em 15 min |
 | A-207 | Tentativas por IP acima de `RATE_LIMIT_AUTH_MAX` | 429 com `Retry-After`; rotas fora da autenticação não entram no limite |
 | A-208 | Cabeçalhos da API e do `/docs` | HSTS, `nosniff`, `X-Frame-Options`, CSP e sem `X-Powered-By`; CSP do Swagger libera o unpkg |
-
-**`environment.test.ts`: painel ambiental (`/environment/summary`, TC-78) e perguntas via MCP (`/environment/ask`, TC-79)**
-
-| ID | Caso | Esperado |
-|---|---|---|
-| A-210 | Resumo por cidade | Valores do Neon convertidos de bigint para número |
-| A-211 | Chuva de 7 dias e qualidade do ar | Soma a chuva e sinaliza só o que passou dos limites |
-| A-212 | Admin acessa o resumo | 200 (herda as permissões do Gestor) |
-| A-213 | Cidadão acessa o resumo | 403 sem consultar o Neon |
-| A-214 | Resumo sem token | 401 |
-| A-215 | Segunda chamada dentro do cache | Não volta ao Neon |
-| A-216 | Consultas ao Neon | Só leitura (apenas SELECT) |
-| A-217 | `NEON_DATABASE_URL` não configurada | 503 com mensagem para o usuário e causa no log |
-| A-218 | Neon falha sem dado em cache | 502 |
-| A-219 | Neon falha depois de já ter respondido | Devolve o último dado conhecido |
-| A-220 | Modelo chama uma tool MCP | Responde com o resultado da tool |
-| A-221 | Modelo não precisa de tool | Responde direto |
-| A-222 | Tool devolve erro | Erro volta ao modelo, sem derrubar a pergunta |
-| A-223 | `ENVIRONMENT_LLM_REASONING_EFFORT` vazia | Não envia `reasoning_effort` |
-| A-224 | Cidadão pergunta | 403 sem chamar o modelo |
-| A-225 | Pergunta sem token | 401 |
-| A-226 | Pergunta ausente, vazia, não texto ou com mais de 500 caracteres | 400 (4 casos) |
-| A-227 | Chave do modelo não configurada | 503 sem chamar o Neon nem o modelo |
-| A-228 | Neon não configurado | 503 |
-| A-229 | Modelo devolve erro | 502 |
-| A-230 | Modelo inacessível | 503 |
-| A-231 | Modelo só pede tools e nunca responde | Desiste com 502 |
-| A-232 | 11 perguntas em um minuto | 429 na 11ª |
 
 ### 3.3 E2E da API — `e2e/` (Playwright, 36)
 

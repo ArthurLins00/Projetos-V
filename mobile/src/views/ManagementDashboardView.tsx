@@ -88,15 +88,6 @@ export function ManagementDashboardView() {
               </Pressable>
             )}
             <Pressable
-              testID="environment-button"
-              accessibilityRole="button"
-              accessibilityLabel="Abrir painel ambiental"
-              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-              onPress={vm.openEnvironment}
-            >
-              <Ionicons name="partly-sunny-outline" size={21} color={colors.textMuted} />
-            </Pressable>
-            <Pressable
               testID="assistant-button"
               accessibilityRole="button"
               accessibilityLabel="Abrir assistente de chamados"

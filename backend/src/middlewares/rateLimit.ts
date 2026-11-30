@@ -57,10 +57,3 @@ export const authRateLimit = rateLimit({
   max: () => envNumber('RATE_LIMIT_AUTH_MAX', 100),
   message: 'Muitas tentativas de autenticação a partir desta rede. Tente novamente em alguns minutos.',
 });
-
-export const environmentAskRateLimit = rateLimit({
-  name: 'environment-ask',
-  windowMs: 60 * 1000,
-  max: () => envNumber('RATE_LIMIT_ENVIRONMENT_ASK_MAX', 10),
-  message: 'Muitas perguntas seguidas. Aguarde um instante e tente novamente.',
-});

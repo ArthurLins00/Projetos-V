@@ -7,7 +7,6 @@ import demandRoutes from './routes/demandRoutes';
 import categoryRoutes from './routes/categoryRoutes';
 import adminRoutes from './routes/adminRoutes';
 import metricsRoutes from './routes/metricsRoutes';
-import environmentRoutes from './routes/environmentRoutes';
 import aiRoutes from './routes/aiRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import { errorHandler } from './middlewares/errorMiddleware';
@@ -56,7 +55,6 @@ app.use('/demands', demandRoutes);
 app.use('/categories', categoryRoutes);
 app.use('/admin', adminRoutes);
 app.use('/metrics', metricsRoutes);
-app.use('/environment', environmentRoutes);
 app.use('/ai', aiRoutes);
 app.use('/notifications', notificationRoutes);
 
