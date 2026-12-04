@@ -9,6 +9,7 @@ jest.mock('../../config/neon', () => ({ getNeonReader: jest.fn() }));
 import { prisma } from '../../config/__mocks__/prisma';
 import { getNeonReader } from '../../config/neon';
 import { resetEnvironmentCache } from '../../services/environmentService';
+import { resetEnvironmentRefresh } from '../../services/environmentRefreshService';
 
 const users = {
   Gestor: { id: 'uuid-gestor', nome: 'Gestor', email: 'gestor@teste.com', perfil: 'Gestor', status: 'Ativo' },
@@ -162,6 +163,156 @@ describe('Painel ambiental (/environment/summary)', () => {
   });
 });
 
+describe('Chuva × Chamados (/environment/crossing)', () => {
+  const chamado = (cidade: string, status: string, criadoem: string, categoria = 'Infraestrutura') => ({
+    cidade,
+    status,
+    criadoem: new Date(criadoem),
+    categoria: { nome: categoria },
+  });
+  const crossing = (perfil: keyof typeof users = 'Gestor') => request(app).get('/environment/crossing').set(authAs(perfil));
+
+  it('[TC-78] une chuva e chamados por cidade e ordena pela prioridade', async () => {
+    prisma.chamado.findMany.mockResolvedValue([
+      chamado('Olinda', 'Aberto', '2026-11-22T12:00:00Z'),
+      chamado('RECIFE', 'Aberto', '2026-11-21T12:00:00Z'),
+      chamado('Recife', 'Resolvido', '2026-11-22T12:00:00Z', 'Água e Esgoto'),
+    ] as any);
+
+    const response = await crossing();
+
+    expect(response.status).toBe(200);
+    const [recife, olinda] = response.body.cidades;
+    expect(recife).toMatchObject({ cidade: 'recife', prioridade: 'alta', chamadosAbertos: 2, chamadosPendentes: 1 });
+    expect(olinda).toMatchObject({ cidade: 'olinda', prioridade: 'media', chamadosAbertos: 1, chamadosPendentes: 1 });
+  });
+
+  it('[TC-78] conta o chamado no dia do Recife, não no dia em UTC', async () => {
+    prisma.chamado.findMany.mockResolvedValue([chamado('Recife', 'Aberto', '2026-11-22T01:30:00Z')] as any);
+
+    const response = await crossing();
+
+    const recife = response.body.cidades.find((c: any) => c.cidade === 'recife');
+    expect(recife.dias.find((d: any) => d.data === '2026-11-21').chamados).toBe(1);
+    expect(recife.dias.find((d: any) => d.data === '2026-11-22').chamados).toBe(0);
+  });
+
+  it('[TC-78] sem chamados, todas as cidades ficam com prioridade baixa', async () => {
+    prisma.chamado.findMany.mockResolvedValue([]);
+
+    const response = await crossing();
+
+    expect(response.body.cidades.map((c: any) => c.prioridade)).toEqual(['baixa', 'baixa']);
+  });
+
+  it('[TC-78] bloqueia o Cidadão com 403 e não consulta os chamados', async () => {
+    const response = await crossing('Cidadao');
+
+    expect(response.status).toBe(403);
+    expect(prisma.chamado.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('Atualização sob demanda (POST /environment/refresh)', () => {
+  const resposta = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status });
+  let fetchSpy: jest.SpyInstance;
+
+  function prefectCom(estadoDe: (execucao: string) => string) {
+    fetchSpy.mockImplementation(async (url: any) => {
+      const caminho = String(url);
+      if (caminho.includes('/deployments/name/')) return resposta({ id: caminho.split('/').pop() });
+      if (caminho.endsWith('/create_flow_run')) return resposta({ id: `run-${caminho.split('/').slice(-2)[0]}` }, 201);
+      return resposta({ state_type: estadoDe(caminho.split('/').pop() as string) });
+    });
+  }
+
+  beforeEach(() => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    resetEnvironmentRefresh();
+    fetchSpy = jest.spyOn(global, 'fetch');
+    prefectCom(() => 'COMPLETED');
+  });
+
+  afterEach(() => fetchSpy.mockRestore());
+
+  it('[TC-78] dispara o pipeline das quatro cidades e informa o intervalo de espera', async () => {
+    const response = await request(app).post('/environment/refresh').set(authAs('Gestor'));
+
+    expect(response.status).toBe(200);
+    expect(response.body.cidadesAtualizadas).toEqual(['recife', 'olinda', 'jaboatao_dos_guararapes', 'paulista']);
+    expect(response.body.cidadesComFalha).toEqual([]);
+    expect(response.body.aguardeSegundos).toBeGreaterThan(0);
+    expect(fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/create_flow_run'))).toHaveLength(4);
+  });
+
+  it('[TC-78] invalida o cache: o resumo seguinte volta ao Neon', async () => {
+    await request(app).get('/environment/summary').set(authAs('Gestor'));
+    await request(app).post('/environment/refresh').set(authAs('Gestor'));
+    await request(app).get('/environment/summary').set(authAs('Gestor'));
+
+    expect(query).toHaveBeenCalledTimes(6);
+  });
+
+  it('[TC-78] recusa a segunda atualização dentro de um minuto, sem acionar o Prefect', async () => {
+    await request(app).post('/environment/refresh').set(authAs('Gestor'));
+    fetchSpy.mockClear();
+
+    const response = await request(app).post('/environment/refresh').set(authAs('Admin'));
+
+    expect(response.status).toBe(429);
+    expect(response.body.details.aguardeSegundos).toBeGreaterThan(0);
+    expect(response.body.details.aguardeSegundos).toBeLessThanOrEqual(60);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('[TC-78] informa as cidades que falharam quando só parte da coleta termina bem', async () => {
+    prefectCom((execucao) => (execucao === 'run-olinda-cron' ? 'FAILED' : 'COMPLETED'));
+
+    const response = await request(app).post('/environment/refresh').set(authAs('Gestor'));
+
+    expect(response.status).toBe(200);
+    expect(response.body.cidadesComFalha).toEqual(['olinda']);
+  });
+
+  it('[TC-78] tenta de novo quando o Prefect recusa a criação da execução por um instante', async () => {
+    let recusas = 1;
+    const normal = fetchSpy.getMockImplementation() as (url: any) => Promise<Response>;
+    fetchSpy.mockImplementation(async (url: any) =>
+      String(url).endsWith('/create_flow_run') && recusas-- > 0 ? resposta({}, 503) : normal(url));
+
+    const response = await request(app).post('/environment/refresh').set(authAs('Gestor'));
+
+    expect(response.status).toBe(200);
+    expect(response.body.cidadesComFalha).toEqual([]);
+  });
+
+  it('[TC-78] responde 502 quando a coleta falha em todas as cidades', async () => {
+    prefectCom(() => 'FAILED');
+
+    const response = await request(app).post('/environment/refresh').set(authAs('Gestor'));
+
+    expect(response.status).toBe(502);
+  });
+
+  it('[TC-78] responde 503 com o Prefect fora do ar e permite tentar de novo', async () => {
+    fetchSpy.mockRejectedValue(new Error('ECONNREFUSED'));
+
+    const primeira = await request(app).post('/environment/refresh').set(authAs('Gestor'));
+    prefectCom(() => 'COMPLETED');
+    const segunda = await request(app).post('/environment/refresh').set(authAs('Gestor'));
+
+    expect(primeira.status).toBe(503);
+    expect(segunda.status).toBe(200);
+  });
+
+  it('[TC-78] bloqueia o Cidadão com 403 e não aciona o Prefect', async () => {
+    const response = await request(app).post('/environment/refresh').set(authAs('Cidadao'));
+
+    expect(response.status).toBe(403);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
 describe('Perguntas via MCP (POST /environment/ask)', () => {
   const fetchMock = jest.fn();
   const fetchOriginal = global.fetch;
@@ -219,7 +370,7 @@ describe('Perguntas via MCP (POST /environment/ask)', () => {
     expect(primeira.model).toBe('modelo-teste');
     expect(primeira.reasoning_effort).toBe('none');
     expect(primeira.tools.map((t: any) => t.function.name).sort()).toEqual(
-      ['alertas_ativos', 'condicoes_atuais', 'historico_cidade', 'listar_cidades', 'ranking_cidades'].sort()
+      ['alertas_ativos', 'chamados_x_chuva', 'condicoes_atuais', 'historico_cidade', 'listar_cidades', 'ranking_cidades'].sort()
     );
 
     const resultadoDaTool = corpoDaChamada(1).messages.find((m: any) => m.role === 'tool');

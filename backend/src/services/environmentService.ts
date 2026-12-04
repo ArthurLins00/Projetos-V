@@ -151,6 +151,11 @@ export function resetEnvironmentCache() {
   emAndamento = null;
 }
 
+export function expireEnvironmentCache() {
+  if (cache) cache.expiraEm = 0;
+  emAndamento = null;
+}
+
 async function atualizar(): Promise<EnvironmentSummary> {
   try {
     const valor = await consultarNeon();

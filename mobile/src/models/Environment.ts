@@ -40,6 +40,42 @@ export interface EnvironmentSummary {
   cidades: CidadeAmbiental[];
 }
 
+export type Prioridade = 'alta' | 'media' | 'baixa';
+
+export interface CruzamentoDia {
+  data: string;
+  precipitacaoMm: number | null;
+  chamados: number;
+}
+
+export interface CruzamentoCidade {
+  cidade: string;
+  periodo: { inicio: string; fim: string } | null;
+  precipitacaoAcumulada7d: number;
+  chamadosAbertos: number;
+  chamadosPendentes: number;
+  porCategoria: { categoria: string; total: number }[];
+  prioridade: Prioridade;
+  dias: CruzamentoDia[];
+}
+
+export interface EnvironmentCrossing {
+  geradoEm: string;
+  categorias: string[];
+  limiteChuvaMm: number;
+  cidades: CruzamentoCidade[];
+}
+
+export const PRIORIDADES: Record<Prioridade, { label: string; tone: AqiTone }> = {
+  alta: { label: 'Alta', tone: 'danger' },
+  media: { label: 'Média', tone: 'warning' },
+  baixa: { label: 'Baixa', tone: 'success' },
+};
+
+export function plural(total: number, singular: string, pluralizado: string) {
+  return `${total} ${total === 1 ? singular : pluralizado}`;
+}
+
 export interface FerramentaMcp {
   nome: string;
   argumentos: Record<string, unknown>;
@@ -56,6 +92,7 @@ const FONTES_DA_RESPOSTA: Record<string, string> = {
   historico_cidade: 'histórico de 7 dias',
   ranking_cidades: 'comparação entre cidades',
   alertas_ativos: 'alertas',
+  chamados_x_chuva: 'chuva e chamados',
 };
 
 export function answerSources(ferramentas: FerramentaMcp[]): string | null {
@@ -77,6 +114,7 @@ export const PERGUNTAS_SUGERIDAS = [
   'Qual cidade teve mais chuva nos últimos 7 dias?',
   'Tem alguma cidade em alerta?',
   'Compare a temperatura de Recife e Olinda.',
+  'Onde devo priorizar equipes?',
 ];
 
 const CITY_NAMES: Record<string, string> = {
@@ -144,4 +182,21 @@ export function formatNumber(value: number | null, unit: string, digits = 1) {
 export function formatDay(isoDate: string) {
   const [, month, day] = isoDate.split('-');
   return month && day ? `${day.slice(0, 2)}/${month}` : isoDate;
+}
+
+export interface EnvironmentRefresh {
+  atualizadoEm: string;
+  cidadesAtualizadas: string[];
+  cidadesComFalha: string[];
+  aguardeSegundos: number;
+}
+
+export function refreshMessage(result: EnvironmentRefresh): string {
+  if (result.cidadesComFalha.length === 0) return 'Informações atualizadas.';
+  return `Atualização parcial. Sem dados novos de: ${result.cidadesComFalha.map(cityName).join(', ')}.`;
+}
+
+export function refreshLabel(updating: boolean, waitSeconds: number): string {
+  if (updating) return 'Atualizando…';
+  return waitSeconds > 0 ? `Atualizar informações (${waitSeconds} s)` : 'Atualizar informações';
 }

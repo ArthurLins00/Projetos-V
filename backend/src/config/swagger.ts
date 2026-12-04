@@ -1402,12 +1402,46 @@ export const openApiSpec = {
         },
       },
     },
+    '/environment/crossing': {
+      get: {
+        tags: ['Environment'],
+        summary: 'Cruzamento de chuva com chamados por cidade (gestor/admin)',
+        description:
+          'Une o histórico de chuva do pipeline (Neon) aos chamados do Fiscalize em Infraestrutura, Saneamento Básico e Água e Esgoto, por cidade e dia (fuso do Recife). Devolve apenas contagens. Prioridade `alta`: chuva > 20 mm em 7 dias e chamados pendentes; `media`: há pendentes; `baixa`: nenhum pendente.',
+        security: BEARER,
+        responses: {
+          200: { description: 'Cidades ordenadas por prioridade (`cidades`) com `categorias`, `limiteChuvaMm` e `geradoEm`' },
+          401: { $ref: '#/components/responses/Unauthorized' },
+          403: { $ref: '#/components/responses/Forbidden' },
+          502: { description: 'Falha ao consultar o banco de dados ambientais e não há dado em cache' },
+          503: { description: 'NEON_DATABASE_URL não configurada no servidor' },
+        },
+      },
+    },
+    '/environment/refresh': {
+      post: {
+        tags: ['Environment'],
+        summary: 'Dispara a coleta dos dados ambientais agora (gestor/admin)',
+        description:
+          'Cria no Prefect uma execução do pipeline para cada cidade, espera o término e invalida o cache do painel. Só pode ser acionada uma vez por minuto, valendo para todos os usuários. Exige o servidor do Prefect e o agendamento do pipeline em execução.',
+        security: BEARER,
+        responses: {
+          200: { description: '`atualizadoEm`, `cidadesAtualizadas`, `cidadesComFalha` e `aguardeSegundos`' },
+          401: { $ref: '#/components/responses/Unauthorized' },
+          403: { $ref: '#/components/responses/Forbidden' },
+          429: { description: 'Atualização em andamento ou feita há menos de um minuto (`details.aguardeSegundos`)' },
+          502: { description: 'A coleta falhou em todas as cidades' },
+          503: { description: 'Prefect inacessível ou sem os agendamentos do pipeline' },
+          504: { description: 'A coleta não terminou a tempo' },
+        },
+      },
+    },
     '/environment/ask': {
       post: {
         tags: ['Environment'],
         summary: 'Pergunta em português sobre os dados ambientais, respondida via MCP (gestor/admin)',
         description:
-          'O backend atua como cliente MCP do servidor `fiscalize-ambiental` (tools somente leitura: `listar_cidades`, `condicoes_atuais`, `historico_cidade`, `ranking_cidades`, `alertas_ativos`). O modelo de linguagem escolhe e chama as tools pelo protocolo MCP e responde com base nos resultados. `ferramentas` lista as tools usadas. Limite de 10 perguntas por minuto por IP.',
+          'O backend atua como cliente MCP do servidor `fiscalize-ambiental` (tools somente leitura: `listar_cidades`, `condicoes_atuais`, `historico_cidade`, `ranking_cidades`, `alertas_ativos`, `chamados_x_chuva`). O modelo de linguagem escolhe e chama as tools pelo protocolo MCP e responde com base nos resultados. `ferramentas` lista as tools usadas. Limite de 10 perguntas por minuto por IP.',
         security: BEARER,
         requestBody: {
           required: true,

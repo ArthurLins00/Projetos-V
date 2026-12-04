@@ -1,11 +1,13 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
+jest.mock('../../config/prisma', () => require('../../config/__mocks__/prisma'));
 jest.mock('../../services/environmentService', () => ({
   ...jest.requireActual('../../services/environmentService'),
   environmentService: { summary: jest.fn() },
 }));
 
+import { prisma } from '../../config/__mocks__/prisma';
 import { environmentService } from '../../services/environmentService';
 import { createEnvironmentMcpServer } from '../../mcp/environmentMcpServer';
 
@@ -76,11 +78,11 @@ afterEach(async () => {
 });
 
 describe('Servidor MCP do painel ambiental', () => {
-  it('[TC-80] expõe as cinco tools, todas somente leitura', async () => {
+  it('[TC-80] expõe as seis tools, todas somente leitura', async () => {
     const { tools } = await cliente.listTools();
 
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['alertas_ativos', 'condicoes_atuais', 'historico_cidade', 'listar_cidades', 'ranking_cidades'].sort()
+      ['alertas_ativos', 'chamados_x_chuva', 'condicoes_atuais', 'historico_cidade', 'listar_cidades', 'ranking_cidades'].sort()
     );
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
@@ -154,6 +156,16 @@ describe('Servidor MCP do painel ambiental', () => {
     expect(dados.cidades[0].cidade).toBe('recife');
     expect(dados.cidades[0].alertas.map((a: any) => a.alerta)).toEqual(['chuva_acumulada_alta', 'qualidade_ar_ruim']);
     expect(dados.cidades[0].alertas[0].descricao).toMatch(/20 mm/);
+  });
+
+  it('[TC-80] chamados_x_chuva devolve a prioridade por cidade, a mais urgente primeiro', async () => {
+    prisma.chamado.findMany.mockResolvedValue([
+      { cidade: 'Recife', status: 'Aberto', criadoem: new Date('2026-11-23T15:00:00Z'), categoria: { nome: 'Infraestrutura' } },
+    ] as any);
+
+    const { dados } = await chamar('chamados_x_chuva');
+
+    expect(dados.cidades[0]).toMatchObject({ nome: 'Recife', prioridade: 'alta', chamadosPendentes: 1 });
   });
 
   it('[TC-80] recusa uma métrica que não existe', async () => {

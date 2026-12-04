@@ -1,6 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { environmentCrossingService } from '../services/environmentCrossingService';
 import { CidadeAmbiental, LIMITE_CHUVA_7D_MM, LIMITE_US_AQI, environmentService } from '../services/environmentService';
+import { normalizarCidade } from '../utils/cidade';
 
 const NOMES_CIDADES: Record<string, string> = {
   recife: 'Recife',
@@ -26,14 +28,6 @@ const DESCRICAO_ALERTAS = {
 };
 
 const SOMENTE_LEITURA = { readOnlyHint: true, openWorldHint: false };
-
-const normalizar = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '_');
 
 const nomeCidade = (cidade: string) => NOMES_CIDADES[cidade] ?? cidade;
 
@@ -69,9 +63,9 @@ function resumoCidade(cidade: CidadeAmbiental) {
 
 async function buscarCidade(entrada: string) {
   const { cidades } = await environmentService.summary();
-  const alvo = normalizar(entrada);
+  const alvo = normalizarCidade(entrada);
   const cidade =
-    cidades.find((c) => c.cidade === alvo || normalizar(nomeCidade(c.cidade)) === alvo) ??
+    cidades.find((c) => c.cidade === alvo || normalizarCidade(nomeCidade(c.cidade)) === alvo) ??
     cidades.find((c) => c.cidade.startsWith(alvo)) ??
     null;
   return { cidade, disponiveis: cidades.map((c) => c.cidade) };
@@ -175,6 +169,19 @@ export function createEnvironmentMcpServer() {
           alertas: c.alertas.map((alerta) => ({ alerta, descricao: DESCRICAO_ALERTAS[alerta] })),
         }));
       return json({ geradoEm, cidades: comAlerta });
+    }
+  );
+
+  server.registerTool(
+    'chamados_x_chuva',
+    {
+      description:
+        'Cruza a chuva dos últimos 7 dias com os chamados do Fiscalize sensíveis à chuva (Infraestrutura, Saneamento Básico, Água e Esgoto) e devolve, por cidade, chamados abertos no período, pendentes e a prioridade de atendimento, da mais urgente para a menos urgente. Use para perguntas sobre onde priorizar equipes.',
+      annotations: SOMENTE_LEITURA,
+    },
+    async () => {
+      const { cidades, ...resto } = await environmentCrossingService.crossing();
+      return json({ ...resto, cidades: cidades.map((c) => ({ nome: nomeCidade(c.cidade), ...c })) });
     }
   );
 

@@ -10,6 +10,8 @@ router.use(authenticate);
 router.use(requireRole(['Gestor']));
 
 router.get('/summary', environmentController.summary);
+router.get('/crossing', environmentController.crossing);
+router.post('/refresh', environmentController.refresh);
 router.post('/ask', environmentAskRateLimit, environmentController.ask);
 
 export default router;

@@ -5,12 +5,12 @@
     "unit": {
       "nome": "Unitários (Jest)",
       "pasta": "backend/src/tests/unit",
-      "testes": 106
+      "testes": 107
     },
     "api": {
       "nome": "API (Jest + Supertest)",
       "pasta": "backend/src/tests/api",
-      "testes": 231
+      "testes": 243
     },
     "e2e-api": {
       "nome": "E2E da API (Playwright)",
@@ -28,7 +28,7 @@
       "testes": 42
     }
   },
-  "total": 420,
+  "total": 433,
   "testes": [
     {
       "suite": "unit",
@@ -763,7 +763,7 @@
       "suite": "unit",
       "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
       "grupo": "Servidor MCP do painel ambiental",
-      "titulo": "expõe as cinco tools, todas somente leitura",
+      "titulo": "expõe as seis tools, todas somente leitura",
       "casos": [
         "TC-80"
       ],
@@ -844,6 +844,16 @@
       "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
       "grupo": "Servidor MCP do painel ambiental",
       "titulo": "alertas_ativos lista só as cidades com alerta, com o significado",
+      "casos": [
+        "TC-80"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "unit",
+      "arquivo": "backend/src/tests/unit/environmentMcpServer.test.ts",
+      "grupo": "Servidor MCP do painel ambiental",
+      "titulo": "chamados_x_chuva devolve a prioridade por cidade, a mais urgente primeiro",
       "casos": [
         "TC-80"
       ],
@@ -2425,6 +2435,126 @@
       "arquivo": "backend/src/tests/api/environment.test.ts",
       "grupo": "Painel ambiental (/environment/summary)",
       "titulo": "devolve o último dado conhecido quando o Neon falha depois de já ter respondido",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Chuva × Chamados (/environment/crossing)",
+      "titulo": "une chuva e chamados por cidade e ordena pela prioridade",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Chuva × Chamados (/environment/crossing)",
+      "titulo": "conta o chamado no dia do Recife, não no dia em UTC",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Chuva × Chamados (/environment/crossing)",
+      "titulo": "sem chamados, todas as cidades ficam com prioridade baixa",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Chuva × Chamados (/environment/crossing)",
+      "titulo": "bloqueia o Cidadão com 403 e não consulta os chamados",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "dispara o pipeline das quatro cidades e informa o intervalo de espera",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "invalida o cache: o resumo seguinte volta ao Neon",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "recusa a segunda atualização dentro de um minuto, sem acionar o Prefect",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "informa as cidades que falharam quando só parte da coleta termina bem",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "tenta de novo quando o Prefect recusa a criação da execução por um instante",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "responde 502 quando a coleta falha em todas as cidades",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "responde 503 com o Prefect fora do ar e permite tentar de novo",
+      "casos": [
+        "TC-78"
+      ],
+      "hus": []
+    },
+    {
+      "suite": "api",
+      "arquivo": "backend/src/tests/api/environment.test.ts",
+      "grupo": "Atualização sob demanda (POST /environment/refresh)",
+      "titulo": "bloqueia o Cidadão com 403 e não aciona o Prefect",
       "casos": [
         "TC-78"
       ],
@@ -5354,7 +5484,7 @@
     "TC-78": {
       "hu": null,
       "titulo": "Painel ambiental a partir do Neon",
-      "testes": 10,
+      "testes": 22,
       "suites": [
         "api"
       ]
@@ -5370,7 +5500,7 @@
     "TC-80": {
       "hu": null,
       "titulo": "Servidor MCP ambiental",
-      "testes": 10,
+      "testes": 11,
       "suites": [
         "unit"
       ]

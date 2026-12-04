@@ -10,12 +10,15 @@ import {
   AqiTone,
   PERGUNTAS_SUGERIDAS,
   PERGUNTA_MAX_LENGTH,
+  PRIORIDADES,
   answerSources,
   aqiLevel,
   cityName,
   latestCollection,
   formatDay,
   formatNumber,
+  plural,
+  refreshLabel,
   weatherCondition,
 } from '../models/Environment';
 import { makeStyles, radius, shadow, useTheme } from '../theme';
@@ -99,6 +102,22 @@ export function EnvironmentView() {
         </View>
       )}
 
+      <Button
+        testID="environment-update"
+        icon="refresh"
+        variant="secondary"
+        title={refreshLabel(vm.updating, vm.waitSeconds)}
+        onPress={vm.update}
+        disabled={vm.updating || vm.waitSeconds > 0 || !!vm.cachedAt}
+        style={styles.update}
+      />
+      {vm.updateResult && (
+        <Text testID="environment-update-result" style={styles.updateResult}>{vm.updateResult}</Text>
+      )}
+      {vm.updateError && (
+        <Text testID="environment-update-error" style={styles.updateError} accessibilityRole="alert">{vm.updateError}</Text>
+      )}
+
       {vm.cachedAt && (
         <Notice
           testID="environment-cache-notice"
@@ -179,6 +198,52 @@ export function EnvironmentView() {
           </View>
         </View>
       ))}
+
+      <View style={styles.card} testID="environment-crossing">
+        <Text style={styles.cardTitle}>Chuva × Chamados</Text>
+        {vm.crossingError && <Text style={styles.muted}>{vm.crossingError}</Text>}
+        {vm.crossing && (
+          <>
+            <Text style={styles.sectionLabel}>Prioridade de atendimento por cidade</Text>
+            {vm.crossing.cidades.map((c) => (
+              <View
+                key={c.cidade}
+                testID={`environment-crossing-${c.cidade}`}
+                style={styles.priorityRow}
+                accessible
+                accessibilityLabel={`${cityName(c.cidade)}: prioridade ${PRIORIDADES[c.prioridade].label}, ${formatNumber(c.precipitacaoAcumulada7d, 'mm')} de chuva, ${plural(c.chamadosPendentes, 'chamado pendente', 'chamados pendentes')}`}
+              >
+                <View style={styles.priorityInfo}>
+                  <Text style={styles.barLabelText}>{cityName(c.cidade)}</Text>
+                  <Text style={styles.priorityDetail}>
+                    {formatNumber(c.precipitacaoAcumulada7d, 'mm')} · {plural(c.chamadosAbertos, 'chamado', 'chamados')} · {plural(c.chamadosPendentes, 'pendente', 'pendentes')}
+                  </Text>
+                </View>
+                <Text style={[styles.priorityBadge, { color: toneColor[PRIORIDADES[c.prioridade].tone], borderColor: toneColor[PRIORIDADES[c.prioridade].tone] }]}>
+                  {PRIORIDADES[c.prioridade].label}
+                </Text>
+              </View>
+            ))}
+            {vm.currentCrossing && vm.currentCrossing.dias.length > 0 && (
+              <View testID="environment-crossing-days">
+                <Text style={[styles.sectionLabel, styles.daysTitle]}>Dia a dia em {cityName(vm.currentCrossing.cidade)}</Text>
+                {vm.currentCrossing.dias.map((dia) => (
+                  <View key={dia.data} style={styles.dayRow}>
+                    <Text style={styles.dayLabel}>{formatDay(dia.data)}</Text>
+                    <Text style={styles.crossingRain}>
+                      {dia.precipitacaoMm === null ? 'chuva sem dado' : `${formatNumber(dia.precipitacaoMm, 'mm')} de chuva`}
+                    </Text>
+                    <Text style={styles.crossingCount}>{plural(dia.chamados, 'chamado', 'chamados')}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            <Text style={styles.crossingNote}>
+              Chamados de {vm.crossing.categorias.join(', ')}. Prioridade alta: mais de {vm.crossing.limiteChuvaMm} mm em 7 dias e chamados pendentes.
+            </Text>
+          </>
+        )}
+      </View>
 
       <View style={styles.card}>
         <View style={styles.cardHeader}>
@@ -295,6 +360,9 @@ const useStyles = makeStyles((colors) => ({
   askTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   updated: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
   updatedText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  update: { marginBottom: 12 },
+  updateResult: { fontSize: 13, color: colors.textMuted, marginBottom: 12 },
+  updateError: { fontSize: 13, color: colors.danger, marginBottom: 12 },
   askInput: {
     minHeight: 44,
     paddingHorizontal: 14,
@@ -334,5 +402,14 @@ const useStyles = makeStyles((colors) => ({
   barLabelRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
   barLabel: { flex: 1, fontSize: 13, color: colors.text },
   barValue: { fontSize: 12, fontWeight: '600', color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  priorityRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  priorityInfo: { flex: 1, gap: 2 },
+  barLabelText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  priorityDetail: { fontSize: 12, color: colors.textMuted },
+  priorityBadge: { fontSize: 12, fontWeight: '700', paddingVertical: 3, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1 },
+  daysTitle: { marginTop: 8 },
+  crossingRain: { flex: 1, fontSize: 12, color: colors.textMuted },
+  crossingCount: { fontSize: 12, fontWeight: '600', color: colors.text },
+  crossingNote: { fontSize: 11, color: colors.textSubtle, marginTop: 4 },
   footer: { fontSize: 11, color: colors.textSubtle, textAlign: 'center' },
 }));
