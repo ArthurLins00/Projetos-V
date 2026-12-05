@@ -270,6 +270,9 @@ O que mudou entre as duas saídas
 | `Verificação em duas etapas` | `Tabela de decisão` | `2FA ativo ou não × código correto, incorreto, repetido ou de desafio desconhecido × tentativas até 5 × reenvio antes ou depois de 1 min; ativação com senha correta ou não; modo demonstração` | `TC-75` |
 | `Remetente dos e-mails` | `Partição de equivalência` | `MAIL_FROM com endereço, só com o nome ou vazio × conta do SMTP configurada ou não` | `TC-76` |
 | `Proteção contra força bruta e cabeçalhos de segurança` | `Valor limite + Transição de estados` | `4, 5 e 6 senhas erradas seguidas; e-mail existente ou não; login certo antes da 5ª falha; antes e depois de 15 min de bloqueio; e-mail em maiúsculas; tentativas por IP até o limite e uma acima; cabeçalhos na API e no Swagger` | `TC-77` |
+| `Painel ambiental a partir do Neon` | `Partição de equivalência + Valor limite` | `Gestor, Admin, Cidadão ou sem login; Neon configurado, fora do ar ou sem dados; cache válido ou vencido; chuva de 7 dias e AQI abaixo e acima dos limites` | `TC-78` |
+| `Perguntas do painel via MCP` | `Tabela de decisão` | `pergunta válida, ausente, vazia ou com mais de 500 caracteres × chave do modelo configurada ou não × modelo chama tool, responde direto, devolve erro ou fica inacessível × até 10 perguntas por minuto e uma acima` | `TC-79` |
+| `Servidor MCP ambiental` | `Partição de equivalência` | `cada tool com parâmetros válidos e inválidos; cidade com acento, desconhecida ou omitida; métrica inexistente` | `TC-80` |
 
 ### 4.5 Matriz de rastreabilidade de evidências
 
@@ -354,6 +357,9 @@ O que mudou entre as duas saídas
 | `TC-75` | `HU-01` | `—` | `— (a HU trata do login; a verificação em duas etapas vem do código)` | `S` |
 | `TC-76` | `—` | `—` | `— (remetente dos e-mails vem do código e da configuração de SMTP)` | `S` |
 | `TC-77` | `HU-01` | `—` | `— (a HU trata do login; bloqueio, limite por IP e cabeçalhos vêm da Atividade 4 de Segurança)` | `S` |
+| `TC-78` | `—` | `—` | `— (painel ambiental da disciplina de Engenharia de Dados; dados do pipeline no Neon)` | `S` |
+| `TC-79` | `—` | `—` | `— (perguntas em linguagem natural sobre o painel, respondidas via MCP)` | `S` |
+| `TC-80` | `—` | `—` | `— (servidor MCP com tools somente leitura sobre os dados ambientais)` | `S` |
 
 ### 4.6 Casos de teste
 
@@ -442,6 +448,9 @@ Casos consolidados pela squad a partir da segunda rodada, das HUs e dos testes j
 | TC-75 | HU-01 | — | Verificação em duas etapas | Usuário com 2FA ativo e outro sem; envio de e-mail substituído por duplo | Login; informar o código certo, repetir o código, errar 5 vezes, usar desafio desconhecido, reenviar antes de 1 min; ativar com senha certa e errada; repetir em modo demonstração | Login sem tokens até o código; código vale uma vez; desafio invalidado após 5 erros; reenvio limitado; ativação exige a senha atual; em demonstração o código vem na resposta | Sessão aberta só após o código |
 | TC-76 | — | — | Remetente dos e-mails | — | Resolver o remetente com MAIL_FROM com endereço, só com o nome, vazio e sem conta do SMTP | Endereço mantido; nome combinado com a conta do SMTP; nome padrão; no-reply sem conta | — |
 | TC-77 | HU-01 | — | Proteção contra força bruta e cabeçalhos de segurança | Usuário ativo; contadores zerados | Errar a senha 5 vezes e tentar com a senha certa; errar 5 vezes com e-mail inexistente; acertar depois de 4 erros; esperar 15 min; exceder o limite de tentativas por IP; ler os cabeçalhos da API e do `/docs` | 401 até a 4ª falha e 429 a partir da 5ª, mesmo com a senha certa; bloqueio também para e-mail inexistente; login certo zera a contagem; liberado após 15 min; 429 com `Retry-After` acima do limite por IP; HSTS, `nosniff`, `X-Frame-Options` e CSP presentes | Conta bloqueada por 15 min ou IP limitado até o fim da janela |
+| TC-78 | — | — | Painel ambiental a partir do Neon | Gestor logado; Neon com dados de clima, qualidade do ar e histórico | Abrir o painel como Gestor, Admin e Cidadão; repetir dentro do cache; derrubar o Neon antes e depois de uma resposta | Resumo por cidade com alertas de chuva e AQI; 403 para Cidadão e 401 sem login; cache reaproveitado; 503 sem configuração, 502 sem dado e último dado conhecido após falha | Nenhuma escrita no Neon |
+| TC-79 | — | — | Perguntas do painel via MCP | Gestor logado; chave do modelo configurada | Perguntar algo que exige tool e algo que não exige; enviar pergunta inválida; remover a chave; simular erro e indisponibilidade do modelo; fazer 11 perguntas em um minuto | Resposta com os dados das tools; 400 para pergunta inválida; 503 sem chave ou modelo inacessível; 502 em erro do modelo; 429 na 11ª pergunta | Nenhuma escrita no Neon |
+| TC-80 | — | — | Servidor MCP ambiental | Dados ambientais disponíveis | Listar as tools e chamar cada uma com parâmetros válidos e inválidos | Cinco tools somente leitura; rankings, condições, histórico e alertas corretos; erro claro para cidade ou métrica desconhecida | — |
 
 ---
 
@@ -537,6 +546,9 @@ execuções até o retorno  =  Ti ÷ (Tm − Ta − Mn/F)
 | `TC-75` | `Integração` | `15 min` | `60 min` | `2 s` | `5 min` | `20` | `Sim` |
 | `TC-76` | `Componente` | `10 min` | `15 min` | `1 s` | `1 min` | `20` | `Sim` |
 | `TC-77` | `Integração` | `15 min` | `60 min` | `2 s` | `5 min` | `20` | `Sim` |
+| `TC-78` | `Integração` | `15 min` | `60 min` | `2 s` | `5 min` | `20` | `Sim` |
+| `TC-79` | `Integração` | `15 min` | `60 min` | `2 s` | `5 min` | `20` | `Sim` |
+| `TC-80` | `Unitário` | `10 min` | `45 min` | `1 s` | `5 min` | `20` | `Sim` |
 
 Os onze casos incluídos em 05/11/2026 (TC-64 a TC-74) se pagam em menos de 10 execuções cada (o pior é TC-65: 90 ÷ (20 − 0,03 − 1) ≈ 4,7), dentro das ~12 do horizonte do projeto, porque rodam com o banco mockado em todo push e PR.
 
@@ -630,6 +642,9 @@ Status: `Automatizado` (teste já no repositório) · `Parcial` (existe teste, m
 | 60 | `TC-75` | `HU-01` | `Integração` | `3` | `1` | `3` | `(3×3)÷1 = 9,0` | `Victor Simas Azevedo de Almeida` | `Automatizado (A-190 a A-199, U-54, U-56, U-57)` |
 | 61 | `TC-76` | `—` | `Componente` | `1` | `1` | `2` | `(1×2)÷1 = 2,0` | `Victor Simas Azevedo de Almeida` | `Automatizado (U-86 a U-89)` |
 | 62 | `TC-77` | `HU-01` | `Integração` | `3` | `1` | `3` | `(3×3)÷1 = 9,0` | `Victor Simas Azevedo de Almeida` | `Automatizado (A-203 a A-208)` |
+| 63 | `TC-78` | `—` | `Integração` | `2` | `1` | `3` | `(2×3)÷1 = 6,0` | `Engenharia de Dados` | `Automatizado (A-210 a A-219)` |
+| 64 | `TC-79` | `—` | `Integração` | `2` | `1` | `3` | `(2×3)÷1 = 6,0` | `Engenharia de Dados` | `Automatizado (A-220 a A-232)` |
+| 65 | `TC-80` | `—` | `Unitário` | `2` | `1` | `3` | `(2×3)÷1 = 6,0` | `Engenharia de Dados` | `Automatizado (U-99 a U-108)` |
 
 A linha 62 foi incluída em 09/11/2026, junto com a implementação do bloqueio de login, do limite por IP e dos cabeçalhos de segurança especificados na Atividade 4 de Segurança.
 

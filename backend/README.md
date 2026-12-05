@@ -205,6 +205,35 @@ por `npm run etl` e pela própria API quando um chamado mudou depois do último 
 `METRICS_SNAPSHOT_MAX_AGE_MINUTES` ou quando ainda não existe. Detalhes em
 [Engenharia de Dados](../docs/engenharia-de-dados/README.md#2-arquitetura-dos-dados).
 
+### Painel ambiental — `/environment` (perfis Gestor e Admin)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/environment/summary` | Clima atual, qualidade do ar, histórico de 7 dias e alertas de cada cidade da RMR |
+| `GET` | `/environment/crossing` | Chuva de 7 dias cruzada com os chamados sensíveis à chuva, com a prioridade de cada cidade (só contagens) |
+| `POST` | `/environment/refresh` | Dispara no Prefect a coleta das quatro cidades e invalida o cache; uma vez por minuto |
+| `POST` | `/environment/ask` | Pergunta em português (`{ "pergunta": "..." }`), respondida por um modelo que consulta os dados via MCP |
+
+Os dados vêm do banco do pipeline de dados ambientais (Neon), lido em conexão própria e somente leitura
+(`NEON_DATABASE_URL`), separada do banco do Fiscalize, com cache de alguns minutos.
+
+**Atualização sob demanda.** `POST /environment/refresh` pede ao Prefect do repositório do pipeline uma execução
+por cidade. O backend não escreve no Neon: quem coleta e grava é o pipeline, por isso o servidor do Prefect e o
+`agendar.py` precisam estar em execução (`ENVIRONMENT_PREFECT_API_URL`).
+
+**Servidor MCP.** `src/mcp/` contém o servidor MCP `fiscalize-ambiental`, com seis tools somente leitura:
+`listar_cidades`, `condicoes_atuais`, `historico_cidade`, `ranking_cidades`, `alertas_ativos` e `chamados_x_chuva`. Em
+`POST /environment/ask` o backend é o cliente MCP: lista as tools pelo protocolo, entrega-as ao modelo
+(`ENVIRONMENT_LLM_*`), executa as chamadas que ele pedir e devolve a resposta junto com as tools usadas.
+O mesmo servidor roda sozinho por stdio para qualquer cliente MCP:
+
+```bash
+npx @modelcontextprotocol/inspector npm run --silent mcp
+```
+
+O comando abre o MCP Inspector no navegador, onde dá para listar e chamar as tools. O `--silent` é
+necessário: sem ele o npm escreve o cabeçalho do script no stdout, que é o canal do protocolo MCP.
+
 ### Usuários — `/users` (perfil Gestor)
 
 | Método | Rota | Descrição |
@@ -311,6 +340,7 @@ linhas e 83% dos branches (meta MQ-02: 85% e 80%); para medir: `npx jest --cover
 | `npm run prisma:generate` | Gera o Prisma Client |
 | `npm run seed` | Popula o banco com os dados iniciais |
 | `npm run etl` | Consolida as métricas manualmente |
+| `npm run mcp` | Sobe o servidor MCP do painel ambiental por stdio |
 
 ---
 
@@ -327,6 +357,15 @@ linhas e 83% dos branches (meta MQ-02: 85% e 80%); para medir: `npx jest --cover
 | `ALLOWED_ORIGINS` | em produção | — | Origens liberadas no CORS, separadas por vírgula |
 | `FRONTEND_URL` | não | — | Origem extra liberada no CORS em desenvolvimento |
 | `REDIS_URL` | não | — | Redis para o cache de métricas e para os contadores do rate limit e do bloqueio de login (sem ele, o cache fica desligado e os contadores ficam na memória do processo) |
+| `NEON_DATABASE_URL` | não | — | Banco do pipeline de dados ambientais (Neon), **só leitura**, em conexão própria e separada do `DATABASE_URL`. Alimenta `GET /environment/summary` (painel ambiental); sem ele a rota responde `503` e o resto da API funciona normalmente |
+| `ENVIRONMENT_CACHE_TTL_SECONDS` | não | `300` | Por quanto tempo o painel ambiental reaproveita a última consulta ao Neon, em segundos |
+| `ENVIRONMENT_PREFECT_API_URL` | não | `http://127.0.0.1:4200/api` | API do Prefect que executa o pipeline, usada por `POST /environment/refresh`; inacessível, a rota responde `503` |
+| `ENVIRONMENT_REFRESH_TIMEOUT_SECONDS` | não | `150` | Tempo máximo de espera pela coleta disparada, em segundos |
+| `ENVIRONMENT_LLM_API_KEY` | não | — | Chave do modelo de chat (API compatível com a OpenAI) usado em `POST /environment/ask`. O modelo consulta os dados pelas tools do servidor MCP ambiental. Sem ela a rota responde `503` |
+| `ENVIRONMENT_LLM_MODEL` | não | `gpt-6-luna` | Modelo usado nas perguntas do painel ambiental |
+| `ENVIRONMENT_LLM_BASE_URL` | não | `https://api.openai.com/v1` | Endereço base da API compatível com a OpenAI |
+| `ENVIRONMENT_LLM_REASONING_EFFORT` | não | `none` | Valor de `reasoning_effort` enviado ao modelo (o `gpt-6-luna` só aceita tools com `none`); vazio não envia o campo |
+| `RATE_LIMIT_ENVIRONMENT_ASK_MAX` | não | `10` | Perguntas por IP por minuto em `POST /environment/ask` (`0` desliga) |
 | `RATE_LIMIT_GLOBAL_MAX` | não | `300` | Requisições por IP por minuto em toda a API (`0` desliga) |
 | `RATE_LIMIT_AUTH_MAX` | não | `100` | Tentativas por IP em 15 min nas rotas de autenticação sem sessão: cadastro, login, 2FA e recuperação de senha (`0` desliga) |
 | `TRUST_PROXY` | atrás de proxy | — | Quantos proxies confiáveis ficam na frente da API (ex.: `1` com o Caddy do [deploy](../docs/deploy/README.md)). Sem isso, o rate limit vê todos os clientes com o IP do proxy |

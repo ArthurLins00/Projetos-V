@@ -33,6 +33,11 @@ export function getAllowedOrigins(): string[] {
 export const AI_AGENT_URL = (process.env.AI_AGENT_URL?.trim() || 'http://127.0.0.1:3333').replace(/\/$/, '');
 export const AI_AGENT_SECRET = process.env.AI_AGENT_SECRET?.trim() || '';
 
+export const NEON_DATABASE_URL = process.env.NEON_DATABASE_URL?.trim() || '';
+export const ENVIRONMENT_CACHE_TTL_SECONDS = Number(process.env.ENVIRONMENT_CACHE_TTL_SECONDS) || 300;
+export const ENVIRONMENT_PREFECT_API_URL = (process.env.ENVIRONMENT_PREFECT_API_URL?.trim() || 'http://127.0.0.1:4200/api').replace(/\/$/, '');
+export const ENVIRONMENT_REFRESH_TIMEOUT_SECONDS = Number(process.env.ENVIRONMENT_REFRESH_TIMEOUT_SECONDS) || 150;
+
 export const SMTP_HOST = process.env.SMTP_HOST?.trim() || '';
 export const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
 export const SMTP_USER = process.env.SMTP_USER?.trim() || '';

@@ -40,6 +40,7 @@ export default function AppLayout() {
         </Stack.Protected>
         <Stack.Protected guard={staff}>
           <Stack.Screen name="manage/[id]" options={{ title: 'Gerenciar Chamado' }} />
+          <Stack.Screen name="environment" options={{ title: 'Painel Ambiental' }} />
           <Stack.Screen name="admin/users" options={{ title: 'Usuários' }} />
         </Stack.Protected>
       </Stack>
