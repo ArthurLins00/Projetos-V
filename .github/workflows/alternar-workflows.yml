@@ -1,0 +1,92 @@
+name: Habilitar/desabilitar workflows
+
+# Liga ou desliga, de uma vez, todos os outros workflows do repositório (aba Actions → Habilitar/desabilitar
+# workflows → Run workflow). Útil para pausar o CI, os agendamentos e a regressão sem apagar nem editar arquivos.
+# Este workflow nunca se desabilita, para continuar disponível para religar os outros.
+# Workflow desabilitado não dispara por push, PR, agendamento nem manualmente; os reutilizáveis (workflow_call)
+# também ficam indisponíveis para quem os chama.
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'O que fazer com os outros workflows'
+        type: choice
+        options: [desabilitar, habilitar]
+        default: desabilitar
+      excecoes:
+        description: 'Arquivos que não devem ser alterados, separados por espaço (ex.: seguranca-diaria.yml ci.yml)'
+        type: string
+        default: ''
+
+# actions: write para habilitar e desabilitar workflows
+permissions:
+  actions: write
+
+concurrency:
+  group: alternar-workflows
+  cancel-in-progress: false
+
+jobs:
+  alternar:
+    name: ${{ inputs.acao == 'habilitar' && 'Habilita' || 'Desabilita' }} os workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ACAO: ${{ inputs.acao }}
+      EXCECOES: ${{ inputs.excecoes }}
+      PROPRIO: ${{ github.workflow_ref }}
+    steps:
+      - name: Altera o estado dos workflows
+        run: |
+          set -euo pipefail
+
+          # workflow_ref vem como owner/repo/.github/workflows/arquivo.yml@ref: fica só o caminho do arquivo
+          proprio="${PROPRIO#"$GH_REPO"/}"
+          proprio="${proprio%@*}"
+
+          echo "## ${ACAO^} workflows" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Workflow | Arquivo | Antes | Resultado |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+
+          alterados=0
+          falhas=0
+          # Só arquivos de .github/workflows/; os dinâmicos (Dependabot, CodeQL padrão) não podem ser alterados assim
+          while IFS=$'\t' read -r id caminho estado nome; do
+            arquivo="${caminho##*/}"
+            resultado=''
+
+            if [ "$caminho" = "$proprio" ]; then
+              resultado='ignorado (este workflow)'
+            elif [[ " $EXCECOES " == *" $arquivo "* ]]; then
+              resultado='ignorado (exceção)'
+            elif [ "$ACAO" = desabilitar ] && [ "$estado" = active ]; then
+              if gh workflow disable "$id"; then
+                resultado='desabilitado'
+                alterados=$((alterados + 1))
+              else
+                resultado='**falhou**'
+                falhas=$((falhas + 1))
+              fi
+            elif [ "$ACAO" = habilitar ] && [ "$estado" != active ]; then
+              if gh workflow enable "$id"; then
+                resultado='habilitado'
+                alterados=$((alterados + 1))
+              else
+                resultado='**falhou**'
+                falhas=$((falhas + 1))
+              fi
+            else
+              resultado='sem mudança'
+            fi
+
+            echo "$nome ($arquivo): $estado → $resultado"
+            echo "| $nome | \`$arquivo\` | $estado | $resultado |" >> "$GITHUB_STEP_SUMMARY"
+          done < <(gh api --paginate "repos/$GH_REPO/actions/workflows" \
+                     --jq '.workflows[] | select(.path | startswith(".github/workflows/")) | [.id, .path, .state, .name] | @tsv')
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "$alterados workflow(s) alterado(s), $falhas falha(s)." >> "$GITHUB_STEP_SUMMARY"
+          [ "$falhas" -eq 0 ]
