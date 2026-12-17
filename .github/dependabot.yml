@@ -6,6 +6,9 @@
 # cooldown: espera 3 dias antes de propor uma versão recém-publicada, tempo para versões comprometidas serem
 # retiradas do registro; correções de segurança não esperam.
 # Política: docs/seguranca-da-informacao/06_Gestao_de_Fornecedores.md
+#
+# PAUSADO: open-pull-requests-limit: 0 desliga as atualizações de versão (o GitHub não deixa desabilitar o workflow
+# do Dependabot pelo alternar-workflows.yml). Para religar, volte cada limite ao valor do comentário ao lado.
 version: 2
 
 updates:
@@ -13,7 +16,7 @@ updates:
     directory: /backend
     schedule: { interval: daily, time: '07:00', timezone: America/Recife }
     cooldown: { default-days: 3 }
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0 # ativo: 5
     assignees: [victorsimasdev]
     commit-message: { prefix: chore, include: scope }
     ignore:
@@ -33,7 +36,7 @@ updates:
     directory: /ai-agent
     schedule: { interval: daily, time: '07:00', timezone: America/Recife }
     cooldown: { default-days: 3 }
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0 # ativo: 5
     assignees: [victorsimasdev]
     commit-message: { prefix: chore, include: scope }
     ignore:
@@ -50,7 +53,7 @@ updates:
     directory: /
     schedule: { interval: daily, time: '07:00', timezone: America/Recife }
     cooldown: { default-days: 3 }
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0 # ativo: 3
     assignees: [victorsimasdev]
     commit-message: { prefix: chore, include: scope }
     groups:
@@ -63,7 +66,7 @@ updates:
     directory: /mobile
     schedule: { interval: daily, time: '07:00', timezone: America/Recife }
     cooldown: { default-days: 3 }
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0 # ativo: 5
     assignees: [victorsimasdev]
     commit-message: { prefix: chore, include: scope }
     ignore:
@@ -94,6 +97,7 @@ updates:
     directory: /
     schedule: { interval: daily, time: '07:00', timezone: America/Recife }
     cooldown: { default-days: 3 }
+    open-pull-requests-limit: 0 # ativo: 5 (o padrão)
     assignees: [victorsimasdev]
     commit-message: { prefix: 'ci' }
     groups:

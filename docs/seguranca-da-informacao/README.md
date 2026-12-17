@@ -316,7 +316,7 @@ login (atrito para o cidadão e serviço externo no app mobile); bloqueio perman
 | Auditoria de ações administrativas | ✅ Implementado | `auditLogService.ts`, tabelas `audit_logs` e `usuario_audit` |
 | Health check e degradação graciosa (Redis, SMTP, push, agente) | ✅ Implementado | `health.ts` |
 | Dependências travadas, SBOM (CycloneDX) e `npm audit` no CI | ✅ Implementado | `dependencias.yml` |
-| Atualização diária de dependências (Dependabot) | ✅ Implementado | `.github/dependabot.yml` |
+| Atualização diária de dependências (Dependabot) | ⏸️ Pausado | `.github/dependabot.yml` |
 | Varredura diária com issue de pendências | ✅ Implementado | `seguranca-diaria.yml` |
 | *Rate limiting* por IP: 300 req/min na API e 100 tentativas em 15 min nas rotas de autenticação (Redis, com memória como reserva) | ✅ Implementado | `rateLimit.ts`, `attemptStore.ts` |
 | Bloqueio da conta por 15 min após 5 senhas erradas seguidas (também para e-mail inexistente) | ✅ Implementado | `authService.ts` (`login`) |
